@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JPG เป็น PDF | SarapadTool</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Noto Sans Thai"', 'sans-serif'] } } } }</script>
+    <style>
+        body {
+            font-family: 'Noto Sans Thai', sans-serif
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(15px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .animate-fade-in-up {
+            animation: fadeInUp .4s ease-out both
+        }
+
+        /* Drop zone active */
+        .drop-active {
+            border-color: #f59e0b !important;
+            background: #fffbeb !important;
+        }
+
+        /* Image card */
+        .img-card {
+            position: relative;
+            background: #f9fafb;
+            border: 2px solid #e5e7eb;
+            border-radius: 14px;
+            overflow: hidden;
+            transition: all .2s;
+            user-select: none;
+        }
+
+        .img-card:hover {
+            border-color: #f59e0b;
+            box-shadow: 0 6px 20px rgba(245, 158, 11, .15);
+        }
+
+        .img-card.dragging {
+            opacity: .4;
+            border-color: #f59e0b;
+        }
+
+        .img-card.drag-over {
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, .25);
+        }
+
+        .img-card img {
+            display: block;
+            width: 100%;
+            aspect-ratio: 3/4;
+            object-fit: cover;
+        }
+
+        .img-card .card-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(0, 0, 0, .6) 0%, transparent 50%);
+            opacity: 0;
+            transition: .2s;
+        }
+
+        .img-card:hover .card-overlay {
+            opacity: 1;
+        }
+
+        .img-card .del-btn {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: rgba(239, 68, 68, .9);
+            color: white;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: .15s;
+            border: 2px solid white;
+        }
+
+        .img-card:hover .del-btn {
+            opacity: 1;
+        }
+
+        .img-card .num-badge {
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            background: rgba(0, 0, 0, .65);
+            color: white;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 6px;
+        }
+
+        .img-card .file-name {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 6px 8px;
+            color: white;
+            font-size: 10px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            opacity: 0;
+            transition: .2s;
+        }
+
+        .img-card:hover .file-name {
+            opacity: 1;
+        }
+
+        .img-card .drag-handle {
+            position: absolute;
+            bottom: 6px;
+            right: 6px;
+            color: rgba(255, 255, 255, .8);
+            font-size: 14px;
+            cursor: grab;
+            opacity: 0;
+            transition: .15s;
+        }
+
+        .img-card:hover .drag-handle {
+            opacity: 1;
+        }
+
+        /* Page size selector */
+        .size-btn {
+            transition: all .2s;
+        }
+
+        .size-btn.active {
+            background: #f59e0b;
+            color: white;
+            border-color: #f59e0b;
+        }
+
+        /* Progress bar */
+        @keyframes progress-shine {
+            0% {
+                background-position: -200% center
+            }
+
+            100% {
+                background-position: 200% center
+            }
+        }
+
+        .progress-bar-animated {
+            background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 40%, #f59e0b 60%, #f59e0b 100%);
+            background-size: 200% auto;
+            animation: progress-shine 1.5s linear infinite;
+        }
+
+        /* Full-width on desktop */
+        @media (min-width: 768px) {
+            .tool-container {
+                max-width: 100% !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+    <div id="navbar"></div>
+    <main class="flex-grow">
+        <div class="tool-container max-w-5xl mx-auto px-4 py-8">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+
+                <!-- Header -->
+                <div class="bg-gradient-to-r from-amber-400 to-yellow-500 p-6 text-white">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                            <i class="fas fa-images text-2xl"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h1 class="text-2xl font-bold">JPG เป็น PDF</h1>
+                            <p class="text-yellow-100 text-sm">รวมรูปภาพ JPG/PNG หลายภาพเป็นไฟล์ PDF เดียว
+                                ประมวลผลในเบราว์เซอร์ 100%</p>
+                        </div>
+                        <div class="text-right bg-white/20 rounded-xl px-4 py-2 backdrop-blur-sm">
+                            <p class="text-xs text-yellow-100">ภาพที่เพิ่ม</p>
+                            <p class="text-2xl font-black"><span id="imgCountDisplay">0</span><span
+                                    class="text-sm font-normal text-yellow-200" id="maxDisplay"> / 5</span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-6 space-y-5">
+
+                    <!-- Limit banner -->
+                    <div id="limitBanner"
+                        class="bg-amber-50 border border-amber-100 rounded-xl p-3 flex items-center gap-2 text-sm text-amber-700">
+                        <i class="fas fa-info-circle flex-shrink-0"></i>
+                        <span id="limitText">ผู้ใช้ทั่วไป: เพิ่มได้สูงสุด 5 ภาพ | <a href="login"
+                                class="underline font-semibold">เข้าสู่ระบบ</a> เพื่อเพิ่มได้ไม่จำกัด</span>
+                    </div>
+
+                    <!-- Drop zone -->
+                    <div id="dropZone"
+                        class="border-2 border-dashed border-gray-300 rounded-2xl p-8 text-center hover:bg-amber-50 hover:border-amber-300 transition cursor-pointer relative group"
+                        onclick="document.getElementById('imgInput').click()" ondragover="onDragOver(event)"
+                        ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+                        <input type="file" id="imgInput" accept="image/jpeg,image/jpg,image/png,image/webp" multiple
+                            class="hidden" onchange="addFiles(this.files)">
+                        <div class="pointer-events-none space-y-3">
+                            <div
+                                class="w-16 h-16 bg-amber-100 text-amber-500 rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform shadow-sm">
+                                <i class="fas fa-cloud-upload-alt text-3xl"></i>
+                            </div>
+                            <p class="text-lg font-bold text-gray-700">ลากรูปภาพมาวางที่นี่ หรือคลิกเพื่อเลือก</p>
+                            <p class="text-sm text-gray-400">รองรับ JPG, PNG, WebP · เลือกได้หลายภาพพร้อมกัน</p>
+                        </div>
+                    </div>
+
+                    <!-- Image list -->
+                    <div id="imgListSection" class="hidden animate-fade-in-up space-y-4">
+
+                        <!-- Toolbar -->
+                        <div class="flex flex-wrap items-center gap-3">
+                            <h3 class="font-bold text-gray-700 flex-1">
+                                <i class="fas fa-layer-group mr-2 text-amber-500"></i>
+                                รายการภาพ (<span id="imgCount">0</span> ภาพ)
+                            </h3>
+                            <button onclick="document.getElementById('imgInput').click()"
+                                class="text-sm bg-amber-50 border border-amber-200 text-amber-700 font-bold px-3 py-2 rounded-xl hover:bg-amber-100 transition flex items-center gap-1.5">
+                                <i class="fas fa-plus"></i> เพิ่มภาพ
+                            </button>
+                            <button onclick="clearAll()"
+                                class="text-sm bg-red-50 border border-red-200 text-red-600 font-bold px-3 py-2 rounded-xl hover:bg-red-100 transition flex items-center gap-1.5">
+                                <i class="fas fa-trash"></i> ลบทั้งหมด
+                            </button>
+                        </div>
+
+                        <p class="text-xs text-gray-400 flex items-center gap-1.5">
+                            <i class="fas fa-grip-vertical text-gray-300"></i>
+                            ลากที่ไอคอน <i class="fas fa-grip-lines text-gray-400 mx-1"></i> เพื่อเรียงลำดับหน้า
+                        </p>
+
+                        <!-- Grid -->
+                        <div id="imgGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
+                        </div>
+
+                        <!-- PDF Options -->
+                        <div class="bg-gray-50 rounded-xl border border-gray-200 p-4 space-y-4">
+                            <h4 class="font-bold text-gray-700 text-sm"><i
+                                    class="fas fa-cog mr-2 text-amber-500"></i>ตั้งค่า PDF</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+
+                                <!-- Page size -->
+                                <div>
+                                    <label class="text-xs font-semibold text-gray-600 mb-2 block">ขนาดหน้ากระดาษ</label>
+                                    <div class="flex gap-2 flex-wrap">
+                                        <button onclick="setPageSize('A4')" id="sizeA4"
+                                            class="size-btn active flex-1 py-2 px-3 rounded-xl border-2 border-amber-400 text-xs font-bold">A4</button>
+                                        <button onclick="setPageSize('A5')" id="sizeA5"
+                                            class="size-btn flex-1 py-2 px-3 rounded-xl border-2 border-gray-200 text-gray-500 text-xs font-bold hover:border-amber-300">A5</button>
+                                        <button onclick="setPageSize('Letter')" id="sizeLetter"
+                                            class="size-btn flex-1 py-2 px-3 rounded-xl border-2 border-gray-200 text-gray-500 text-xs font-bold hover:border-amber-300">Letter</button>
+                                        <button onclick="setPageSize('fit')" id="sizeFit"
+                                            class="size-btn flex-1 py-2 px-3 rounded-xl border-2 border-gray-200 text-gray-500 text-xs font-bold hover:border-amber-300">พอดีภาพ</button>
+                                    </div>
+                                </div>
+
+                                <!-- Orientation -->
+                                <div>
+                                    <label class="text-xs font-semibold text-gray-600 mb-2 block">แนวกระดาษ</label>
+                                    <div class="flex gap-2">
+                                        <button onclick="setOrientation('portrait')" id="orientPortrait"
+                                            class="size-btn active flex-1 py-2 px-3 rounded-xl border-2 border-amber-400 text-xs font-bold flex items-center justify-center gap-1">
+                                            <i class="fas fa-file"></i> แนวตั้ง
+                                        </button>
+                                        <button onclick="setOrientation('landscape')" id="orientLandscape"
+                                            class="size-btn flex-1 py-2 px-3 rounded-xl border-2 border-gray-200 text-gray-500 text-xs font-bold hover:border-amber-300 flex items-center justify-center gap-1">
+                                            <i class="fas fa-file" style="transform:rotate(90deg)"></i> แนวนอน
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Margin -->
+                                <div>
+                                    <label class="text-xs font-semibold text-gray-600 mb-2 block">ระยะขอบ</label>
+                                    <div class="flex gap-2">
+                                        <button onclick="setMargin(0)" id="marginNone"
+                                            class="size-btn active flex-1 py-2 px-3 rounded-xl border-2 border-amber-400 text-xs font-bold">ไม่มี</button>
+                                        <button onclick="setMargin(20)" id="marginSmall"
+                                            class="size-btn flex-1 py-2 px-3 rounded-xl border-2 border-gray-200 text-gray-500 text-xs font-bold hover:border-amber-300">เล็ก</button>
+                                        <button onclick="setMargin(40)" id="marginLarge"
+                                            class="size-btn flex-1 py-2 px-3 rounded-xl border-2 border-gray-200 text-gray-500 text-xs font-bold hover:border-amber-300">ใหญ่</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Convert button -->
+                        <button id="convertBtn" onclick="convertToPDF()"
+                            class="w-full bg-gradient-to-r from-amber-400 to-yellow-500 text-white font-bold py-4 rounded-xl hover:from-amber-500 hover:to-yellow-600 transition-all shadow-lg shadow-amber-400/30 flex items-center justify-center gap-2 text-lg">
+                            <i class="fas fa-file-pdf" id="convertIcon"></i>
+                            <span id="convertLabel">สร้างไฟล์ PDF</span>
+                        </button>
+                    </div>
+
+                    <!-- Progress -->
+                    <div id="progressArea" class="hidden">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-semibold text-gray-700" id="progressText">กำลังประมวลผล...</span>
+                            <span class="text-sm font-bold text-amber-600" id="progressPct">0%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                            <div id="progressBar"
+                                class="progress-bar-animated h-3 rounded-full transition-all duration-500"
+                                style="width:0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Result -->
+                    <div id="resultArea" class="hidden animate-fade-in-up">
+                        <div
+                            class="bg-green-50 border border-green-200 rounded-2xl p-5 flex flex-col sm:flex-row items-center gap-4">
+                            <div
+                                class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-check text-xl text-green-600"></i>
+                            </div>
+                            <div class="flex-1 text-center sm:text-left">
+                                <h3 class="font-bold text-gray-800">สร้าง PDF สำเร็จ!</h3>
+                                <p class="text-sm text-gray-500" id="resultSummary">-</p>
+                            </div>
+                            <div class="flex gap-2 flex-shrink-0">
+                                <a id="downloadBtn" href="#" download
+                                    class="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold py-2.5 px-5 rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all shadow flex items-center gap-2 text-sm">
+                                    <i class="fas fa-download"></i> ดาวน์โหลด
+                                </a>
+                                <button onclick="resetResult()"
+                                    class="bg-white border text-gray-600 font-bold py-2.5 px-4 rounded-xl hover:bg-gray-50 transition-all text-sm">
+                                    <i class="fas fa-redo"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </main>
+    <div id="footer"></div>
+
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="js/app.js?v=2"></script>
+    <script>
+        App.renderNavbar('navbar');
+        App.renderFooter('footer');
+
+        const user = App.Auth.getCurrentUser();
+        const MAX_IMAGES = user ? Infinity : 5;
+
+        // Update UI for logged-in users
+        if (user) {
+            document.getElementById('limitText').textContent = 'สมาชิก: เพิ่มรูปภาพได้ไม่จำกัด';
+            document.getElementById('limitBanner').className = 'bg-green-50 border border-green-100 rounded-xl p-3 flex items-center gap-2 text-sm text-green-700';
+            document.getElementById('maxDisplay').textContent = '';
+        } else {
+            document.getElementById('maxDisplay').textContent = ' / 5';
+        }
+
+        // ─── State ──────────────────────────────────────────────────
+        let images = []; // { file, dataUrl, id }
+        let idCounter = 0;
+        let pageSize = 'A4';
+        let orientation = 'portrait';
+        let margin = 0;
+        let dragSrcId = null;
+
+        const PAGE_SIZES = {
+            A4: { w: 595.28, h: 841.89 },
+            A5: { w: 419.53, h: 595.28 },
+            Letter: { w: 612, h: 792 },
+        };
+
+        // ─── Drop Zone ───────────────────────────────────────────────
+        function onDragOver(e) { e.preventDefault(); document.getElementById('dropZone').classList.add('drop-active'); }
+        function onDragLeave(e) { document.getElementById('dropZone').classList.remove('drop-active'); }
+        function onDrop(e) {
+            e.preventDefault();
+            document.getElementById('dropZone').classList.remove('drop-active');
+            addFiles(e.dataTransfer.files);
+        }
+
+        // ─── Add Files ───────────────────────────────────────────────
+        function addFiles(fileList) {
+            const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+            if (!files.length) return;
+
+            const remaining = MAX_IMAGES === Infinity ? files.length : MAX_IMAGES - images.length;
+            if (remaining <= 0) {
+                Swal.fire({ icon: 'warning', title: `เพิ่มได้สูงสุด ${MAX_IMAGES} ภาพ`, text: 'เข้าสู่ระบบเพื่อเพิ่มได้ไม่จำกัด', confirmButtonText: 'เข้าสู่ระบบ', showCancelButton: true, cancelButtonText: 'ยกเลิก' })
+                    .then(r => { if (r.isConfirmed) location.href = 'login.html'; });
+                return;
+            }
+
+            const toAdd = files.slice(0, remaining);
+            if (files.length > remaining && MAX_IMAGES !== Infinity) {
+                Swal.fire({ icon: 'info', title: `เพิ่มได้อีก ${remaining} ภาพ`, text: `เลือกมา ${files.length} ภาพ แต่เพิ่มได้อีกแค่ ${remaining} ภาพ`, timer: 3000, showConfirmButton: false });
+            }
+
+            toAdd.forEach(file => {
+                const id = ++idCounter;
+                const reader = new FileReader();
+                reader.onload = e => {
+                    images.push({ file, dataUrl: e.target.result, id });
+                    renderGrid();
+                };
+                reader.readAsDataURL(file);
+            });
+
+            document.getElementById('imgInput').value = '';
+        }
+
+        // ─── Render Grid ─────────────────────────────────────────────
+        function renderGrid() {
+            const grid = document.getElementById('imgGrid');
+            grid.innerHTML = '';
+
+            images.forEach((img, idx) => {
+                const card = document.createElement('div');
+                card.className = 'img-card';
+                card.dataset.id = img.id;
+                card.draggable = true;
+                card.innerHTML = `
+            <img src="${img.dataUrl}" alt="${img.file.name}" loading="lazy">
+            <div class="card-overlay"></div>
+            <div class="num-badge">${idx + 1}</div>
+            <div class="file-name">${img.file.name}</div>
+            <div class="del-btn" onclick="deleteImage(${img.id})"><i class="fas fa-times"></i></div>
+            <div class="drag-handle"><i class="fas fa-grip-lines"></i></div>`;
+
+                // Drag to reorder
+                card.addEventListener('dragstart', e => {
+                    dragSrcId = img.id;
+                    setTimeout(() => card.classList.add('dragging'), 0);
+                    e.dataTransfer.effectAllowed = 'move';
+                });
+                card.addEventListener('dragend', () => card.classList.remove('dragging'));
+                card.addEventListener('dragover', e => { e.preventDefault(); card.classList.add('drag-over'); });
+                card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+                card.addEventListener('drop', e => {
+                    e.preventDefault();
+                    card.classList.remove('drag-over');
+                    if (dragSrcId === img.id) return;
+                    const srcIdx = images.findIndex(x => x.id === dragSrcId);
+                    const dstIdx = images.findIndex(x => x.id === img.id);
+                    if (srcIdx < 0 || dstIdx < 0) return;
+                    const [moved] = images.splice(srcIdx, 1);
+                    images.splice(dstIdx, 0, moved);
+                    renderGrid();
+                });
+
+                grid.appendChild(card);
+            });
+
+            const count = images.length;
+            document.getElementById('imgCount').textContent = count;
+            document.getElementById('imgCountDisplay').textContent = count;
+            document.getElementById('imgListSection').classList.toggle('hidden', count === 0);
+            document.getElementById('resultArea').classList.add('hidden');
+        }
+
+        function deleteImage(id) {
+            images = images.filter(x => x.id !== id);
+            renderGrid();
+        }
+
+        function clearAll() {
+            Swal.fire({ icon: 'question', title: 'ลบทั้งหมด?', showCancelButton: true, confirmButtonText: 'ลบ', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#ef4444' })
+                .then(r => { if (r.isConfirmed) { images = []; renderGrid(); } });
+        }
+
+        // ─── Options ─────────────────────────────────────────────────
+        function setPageSize(s) {
+            pageSize = s;
+            ['A4', 'A5', 'Letter', 'fit'].forEach(k => {
+                const btn = document.getElementById('size' + k.replace('fit', 'Fit'));
+                if (btn) btn.className = 'size-btn ' + (k === s ? 'active flex-1 py-2 px-3 rounded-xl border-2 border-amber-400 text-xs font-bold' : 'flex-1 py-2 px-3 rounded-xl border-2 border-gray-200 text-gray-500 text-xs font-bold hover:border-amber-300');
+            });
+        }
+
+        function setOrientation(o) {
+            orientation = o;
+            ['portrait', 'landscape'].forEach(k => {
+                const id = k === 'portrait' ? 'orientPortrait' : 'orientLandscape';
+                document.getElementById(id).className = 'size-btn ' + (k === o ? 'active flex-1 py-2 px-3 rounded-xl border-2 border-amber-400 text-xs font-bold flex items-center justify-center gap-1' : 'flex-1 py-2 px-3 rounded-xl border-2 border-gray-200 text-gray-500 text-xs font-bold hover:border-amber-300 flex items-center justify-center gap-1');
+            });
+        }
+
+        function setMargin(m) {
+            margin = m;
+            const map = { 0: 'marginNone', 20: 'marginSmall', 40: 'marginLarge' };
+            [0, 20, 40].forEach(v => {
+                const id = map[v];
+                document.getElementById(id).className = 'size-btn ' + (v === m ? 'active flex-1 py-2 px-3 rounded-xl border-2 border-amber-400 text-xs font-bold' : 'flex-1 py-2 px-3 rounded-xl border-2 border-gray-200 text-gray-500 text-xs font-bold hover:border-amber-300');
+            });
+        }
+
+        // ─── Convert ─────────────────────────────────────────────────
+        const setP = (p, t) => {
+            document.getElementById('progressBar').style.width = p + '%';
+            document.getElementById('progressPct').textContent = p + '%';
+            document.getElementById('progressText').textContent = t;
+        };
+
+        async function convertToPDF() {
+            if (!images.length) return;
+            if (!(await App.Usage.use('jpg2pdf'))) return;
+
+            const btn = document.getElementById('convertBtn');
+            btn.disabled = true;
+            document.getElementById('convertIcon').className = 'fas fa-spinner fa-spin';
+            document.getElementById('convertLabel').textContent = 'กำลังสร้าง PDF...';
+            document.getElementById('progressArea').classList.remove('hidden');
+            document.getElementById('resultArea').classList.add('hidden');
+
+            try {
+                setP(5, 'กำลังเตรียมไฟล์...');
+                const pdfDoc = await PDFLib.PDFDocument.create();
+
+                for (let i = 0; i < images.length; i++) {
+                    const img = images[i];
+                    setP(5 + Math.round((i / images.length) * 88), `กำลังเพิ่มภาพ ${i + 1}/${images.length}...`);
+
+                    // Load image into pdf-lib
+                    const imgBytes = await img.file.arrayBuffer();
+                    let embeddedImg;
+                    const type = img.file.type;
+                    if (type === 'image/png') {
+                        embeddedImg = await pdfDoc.embedPng(imgBytes);
+                    } else {
+                        // JPEG or WebP → convert to JPEG via canvas first
+                        embeddedImg = await embedAsJpeg(pdfDoc, img.dataUrl);
+                    }
+
+                    const { width: iw, height: ih } = embeddedImg.scale(1);
+
+                    let pgW, pgH;
+                    if (pageSize === 'fit') {
+                        pgW = iw; pgH = ih;
+                        if (orientation === 'landscape' && pgH > pgW) { [pgW, pgH] = [pgH, pgW]; }
+                    } else {
+                        const sz = PAGE_SIZES[pageSize];
+                        pgW = sz.w; pgH = sz.h;
+                        if (orientation === 'landscape') { [pgW, pgH] = [pgH, pgW]; }
+                    }
+
+                    const page = pdfDoc.addPage([pgW, pgH]);
+
+                    // Fit image inside page with margin
+                    const drawW = pgW - margin * 2;
+                    const drawH = pgH - margin * 2;
+                    const scale = Math.min(drawW / iw, drawH / ih);
+                    const dw = iw * scale, dh = ih * scale;
+                    const x = margin + (drawW - dw) / 2;
+                    const y = margin + (drawH - dh) / 2;
+
+                    page.drawImage(embeddedImg, { x, y, width: dw, height: dh });
+                }
+
+                setP(95, 'กำลังสร้างไฟล์ PDF...');
+                const outBytes = await pdfDoc.save();
+                const blob = new Blob([outBytes], { type: 'application/pdf' });
+                const outName = 'images_' + new Date().toISOString().slice(0, 10) + '.pdf';
+
+                setP(100, 'เสร็จสิ้น!');
+                document.getElementById('downloadBtn').href = URL.createObjectURL(blob);
+                document.getElementById('downloadBtn').download = outName;
+                document.getElementById('resultSummary').textContent = `${images.length} ภาพ → ${outName} (${App.formatBytes(outBytes.byteLength)})`;
+                document.getElementById('resultArea').classList.remove('hidden');
+                document.getElementById('resultArea').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+                App.Logs.add('JPG เป็น PDF', images.reduce((s, x) => s + x.file.size, 0), outBytes.byteLength, 'success', outName);
+
+                // Track History
+                await App.FileTracker.trackClientFile('jpg2pdf', blob, outName);
+
+            } catch (err) {
+                console.error(err);
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message });
+            } finally {
+                btn.disabled = false;
+                document.getElementById('convertIcon').className = 'fas fa-file-pdf';
+                document.getElementById('convertLabel').textContent = 'สร้างไฟล์ PDF';
+            }
+        }
+
+        // Convert any image format to JPEG via canvas for pdf-lib embedding
+        async function embedAsJpeg(pdfDoc, dataUrl) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = async () => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.naturalWidth;
+                    canvas.height = img.naturalHeight;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, 0, 0);
+                    canvas.toBlob(async blob => {
+                        try {
+                            const bytes = await blob.arrayBuffer();
+                            const embedded = await pdfDoc.embedJpg(bytes);
+                            resolve(embedded);
+                        } catch (e) { reject(e); }
+                    }, 'image/jpeg', 0.95);
+                };
+                img.onerror = reject;
+                img.src = dataUrl;
+            });
+        }
+
+        function resetResult() {
+            document.getElementById('resultArea').classList.add('hidden');
+            document.getElementById('progressArea').classList.add('hidden');
+            document.getElementById('progressBar').style.width = '0%';
+        }
+
+        // Init History
+        App.History.init('jpg2pdf');
+    </script>
+</body>
+
+</html>

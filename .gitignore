@@ -1,0 +1,43 @@
+# ─── OS / Editor ───────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# ─── PHP / Composer ────────────────────────────────────────
+vendor/
+composer.lock
+
+# ─── Python / yt-dlp venv ──────────────────────────────────
+api/venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# ─── Uploads & Generated Files ─────────────────────────────
+uploads/
+api/uploads/
+*.log
+
+# ─── Sensitive Config ──────────────────────────────────────
+# Rename api/db_config.example.php → api/db_config.php on your server
+api/db_config.php
+
+# ─── PDF Editor & Temp Files ───────────────────────────────
+pdf_editor/uploads/
+pdf_editor/output/
+
+# ─── Scanner temp ──────────────────────────────────────────
+scanner/temp/
+
+# ─── Video2Audio temp ──────────────────────────────────────
+video2audio/temp/
+youtube-download/temp/
+
+# ─── Database dumps (keep schema, exclude data dumps) ──────
+# database.sql is intentionally tracked (schema only)
+
+# ─── Thumbnails cache ──────────────────────────────────────
+thumbnail/cache/

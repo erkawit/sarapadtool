@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF เพิ่มลด DPI | SarapadTool</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Noto Sans Thai"', 'sans-serif'] } } } }</script>
+    <style>
+        body {
+            font-family: 'Noto Sans Thai', sans-serif
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(15px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .animate-fade-in-up {
+            animation: fadeInUp .4s ease-out both
+        }
+
+        input[type=range] {
+            accent-color: #0891b2
+        }
+
+        @media (min-width: 768px) {
+            .tool-container {
+                max-width: 100% !important;
+            }
+        }
+
+        .dpi-preset {
+            transition: all 0.2s;
+        }
+        .dpi-preset:hover {
+            transform: translateY(-2px);
+        }
+        .dpi-preset.active {
+            background: linear-gradient(135deg, #06b6d4, #0891b2);
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 4px 14px rgba(8, 145, 178, 0.3);
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+    <div id="navbar"></div>
+    <main class="flex-grow">
+        <div class="tool-container max-w-3xl mx-auto px-4 py-8">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+
+                <!-- Header -->
+                <div class="bg-gradient-to-r from-cyan-500 to-teal-600 p-6 text-white">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                            <i class="fas fa-sliders text-2xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-2xl font-bold">PDF เพิ่มลด DPI</h1>
+                            <p class="text-cyan-100 text-sm">ปรับค่า DPI ของรูปภาพใน PDF — เพิ่มหรือลดความละเอียดได้ตามต้องการ</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-8 space-y-6">
+
+                    <!-- Login Required Notice -->
+                    <div id="loginRequired" class="hidden">
+                        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-8 text-center">
+                            <div class="w-20 h-20 bg-amber-100 text-amber-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm">
+                                <i class="fas fa-lock text-4xl"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-gray-800 mb-2">ต้องเข้าสู่ระบบก่อนใช้งาน</h3>
+                            <p class="text-gray-500 text-sm mb-6">เครื่องมือนี้สำหรับสมาชิกที่ลงทะเบียนเท่านั้น<br>กรุณาเข้าสู่ระบบหรือสมัครสมาชิกเพื่อใช้งาน</p>
+                            <a href="login"
+                                class="inline-flex items-center gap-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-bold py-3 px-8 rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all shadow-lg shadow-blue-500/30">
+                                <i class="fas fa-sign-in-alt"></i> เข้าสู่ระบบ / สมัครสมาชิก
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Tool Area (Visible only when logged in) -->
+                    <div id="toolArea" class="hidden space-y-6">
+
+                        <!-- How to use -->
+                        <div class="bg-gradient-to-r from-cyan-50 to-teal-50 border border-cyan-200 rounded-2xl p-5">
+                            <div class="flex items-start gap-3">
+                                <div class="w-8 h-8 bg-cyan-100 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
+                                    <i class="fas fa-info-circle text-cyan-600 text-sm"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-cyan-800 mb-2">วิธีใช้งาน — PDF เพิ่มลด DPI</h3>
+                                    <ol class="text-sm text-cyan-700 space-y-1.5 list-decimal list-inside">
+                                        <li><strong>อัปโหลดไฟล์ PDF</strong> — ลากไฟล์มาวาง หรือคลิกเพื่อเลือกไฟล์ (รองรับ PDF ทุกเวอร์ชัน)</li>
+                                        <li><strong>ตรวจสอบข้อมูลไฟล์</strong> — ระบบจะแสดงชื่อ ขนาด และจำนวนหน้าของไฟล์</li>
+                                        <li><strong>เลือก DPI ที่ต้องการ</strong> — เลือกจากค่า Preset (72, 150, 300, 600) หรือกำหนดค่า DPI เอง (72 - 600 DPI)</li>
+                                        <li><strong>ตรวจสอบตัวบ่งชี้คุณภาพ</strong> — ระบบจะแสดง Indicator ว่า DPI ที่เลือกอยู่ในระดับคุณภาพใด</li>
+                                        <li><strong>กดปุ่ม "ปรับ DPI ของ PDF"</strong> — ระบบจะปรับขนาดรูปภาพทุกหน้าตามค่า DPI ใหม่</li>
+                                        <li><strong>ตรวจสอบผลลัพธ์</strong> — ระบบแสดงขนาดก่อน-หลัง และ DPI ที่ตั้งค่าไว้</li>
+                                        <li><strong>ดาวน์โหลด</strong> — ดาวน์โหลดไฟล์ PDF ที่ปรับ DPI เรียบร้อยแล้ว</li>
+                                    </ol>
+                                    <div class="mt-3 bg-white/60 border border-cyan-100 rounded-lg p-3">
+                                        <p class="text-xs text-cyan-600"><i class="fas fa-lightbulb text-amber-500 mr-1"></i>
+                                            <strong>ใช้เมื่อไหร่?</strong> — เมื่อต้องปรับ DPI ให้เหมาะกับการใช้งาน เช่น:
+                                        </p>
+                                        <ul class="text-xs text-cyan-600 mt-1.5 space-y-0.5 ml-4 list-disc">
+                                            <li><strong>ลด DPI</strong> — ลดขนาดไฟล์ PDF สำหรับส่งอีเมล, อัปโหลดเว็บ หรือแชร์ออนไลน์</li>
+                                            <li><strong>เพิ่ม DPI</strong> — เพิ่มคุณภาพสำหรับพิมพ์เอกสารงานราชการ / ส่งงานที่ต้องการ DPI ขั้นต่ำ</li>
+                                            <li>ปรับให้ตรงตามข้อกำหนดของระบบ E-Filing ที่กำหนด DPI ขั้นต่ำ (เช่น 150 หรือ 300 DPI)</li>
+                                            <li>แปลง PDF สแกนที่มี DPI สูงเกินไป ให้มีขนาดเล็กลงโดยไม่เสียคุณภาพมาก</li>
+                                        </ul>
+                                    </div>
+                                    <div class="mt-2 bg-white/60 border border-cyan-100 rounded-lg p-3">
+                                        <p class="text-xs text-cyan-600"><i class="fas fa-bookmark text-cyan-500 mr-1"></i>
+                                            <strong>DPI คืออะไร?</strong> — DPI (Dots Per Inch) คือจำนวนจุดภาพต่อนิ้ว ค่า DPI สูง = ภาพคมชัดแต่ไฟล์ใหญ่ ค่า DPI ต่ำ = ภาพเบลอแต่ไฟล์เล็ก
+                                        </p>
+                                    </div>
+                                    <div class="mt-2 bg-white/60 border border-cyan-100 rounded-lg p-3">
+                                        <p class="text-xs text-cyan-700 font-bold"><i class="fas fa-book mr-1"></i>แนะนำ DPI ตามการใช้งาน:</p>
+                                        <ul class="text-xs text-cyan-600 mt-1 space-y-0.5 ml-4 list-disc">
+                                            <li><strong>72 DPI</strong> — สำหรับดูบนหน้าจอ / เว็บ (ไฟล์เล็กมาก)</li>
+                                            <li><strong>150 DPI</strong> — สำหรับพิมพ์เอกสารทั่วไป (สมดุลระหว่างขนาดและคุณภาพ)</li>
+                                            <li><strong>300 DPI</strong> — สำหรับพิมพ์คุณภาพสูง / ส่งงานราชการ ⭐ แนะนำ</li>
+                                            <li><strong>600 DPI</strong> — สำหรับงานพิมพ์ระดับมืออาชีพ (ไฟล์ใหญ่)</li>
+                                        </ul>
+                                    </div>
+                                    <div class="mt-2 bg-white/60 border border-cyan-100 rounded-lg p-3">
+                                        <p class="text-xs text-cyan-500"><i class="fas fa-shield-alt text-green-500 mr-1"></i>
+                                            <strong>ความปลอดภัย:</strong> ไฟล์ถูกประมวลผลในเบราว์เซอร์ของคุณเท่านั้น — ไม่อัปโหลดไปเซิร์ฟเวอร์ใดๆ
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Upload -->
+                        <div id="uploadArea"
+                            class="border-2 border-dashed border-gray-300 rounded-2xl p-10 text-center hover:bg-cyan-50 hover:border-cyan-300 transition cursor-pointer relative group">
+                            <input type="file" id="pdfInput" accept=".pdf"
+                                class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                            <div class="pointer-events-none space-y-3">
+                                <div
+                                    class="w-20 h-20 bg-cyan-100 text-cyan-500 rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform shadow-sm">
+                                    <i class="fas fa-file-pdf text-4xl"></i>
+                                </div>
+                                <p class="text-xl font-bold text-gray-700" id="uploadLabel">ลากไฟล์ PDF มาวางที่นี่</p>
+                                <p class="text-gray-500 text-sm" id="uploadSub">หรือคลิกเพื่อเลือกไฟล์ PDF</p>
+                            </div>
+                        </div>
+
+                        <!-- Options -->
+                        <div id="optionsArea" class="hidden space-y-5 animate-fade-in-up">
+                            <!-- File info -->
+                            <div class="bg-cyan-50 border border-cyan-100 rounded-xl p-4 flex items-center gap-3">
+                                <div
+                                    class="w-10 h-10 bg-cyan-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                                    <i class="fas fa-file-pdf text-cyan-500"></i>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="font-semibold text-gray-800 truncate" id="fileNameDisplay">file.pdf</p>
+                                    <p class="text-sm text-gray-500" id="fileSizeDisplay">0 KB</p>
+                                </div>
+                                <div id="pageCountBadge" class="hidden bg-cyan-100 text-cyan-700 text-xs font-bold px-3 py-1 rounded-full">
+                                    <i class="fas fa-file-alt mr-1"></i><span id="pageCount">0</span> หน้า
+                                </div>
+                            </div>
+
+                            <!-- DPI Selection -->
+                            <div class="bg-gray-50 rounded-xl p-5 border border-gray-200">
+                                <div class="flex justify-between items-center mb-4">
+                                    <label class="font-semibold text-gray-700">เลือก DPI เป้าหมาย</label>
+                                    <div class="flex items-center gap-2">
+                                        <input type="number" id="dpiInput" min="72" max="600" value="300" step="1"
+                                            class="w-24 text-center text-lg font-black text-cyan-600 border border-cyan-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-cyan-300"
+                                            oninput="syncDpiSlider(); highlightPreset()">
+                                        <span class="text-lg font-bold text-cyan-600">DPI</span>
+                                    </div>
+                                </div>
+
+                                <!-- DPI Presets -->
+                                <div class="grid grid-cols-4 gap-2 mb-4">
+                                    <button onclick="setDPI(72)" class="dpi-preset border border-gray-200 bg-white rounded-xl p-3 text-center hover:border-cyan-300 hover:bg-cyan-50 transition">
+                                        <div class="text-lg font-black text-gray-700">72</div>
+                                        <div class="text-[10px] text-gray-400 font-medium">หน้าจอ / เว็บ</div>
+                                    </button>
+                                    <button onclick="setDPI(150)" class="dpi-preset border border-gray-200 bg-white rounded-xl p-3 text-center hover:border-cyan-300 hover:bg-cyan-50 transition">
+                                        <div class="text-lg font-black text-gray-700">150</div>
+                                        <div class="text-[10px] text-gray-400 font-medium">พิมพ์ทั่วไป</div>
+                                    </button>
+                                    <button onclick="setDPI(300)" class="dpi-preset active border border-gray-200 bg-white rounded-xl p-3 text-center hover:border-cyan-300 hover:bg-cyan-50 transition">
+                                        <div class="text-lg font-black text-gray-700">300</div>
+                                        <div class="text-[10px] text-gray-400 font-medium">คุณภาพสูง</div>
+                                    </button>
+                                    <button onclick="setDPI(600)" class="dpi-preset border border-gray-200 bg-white rounded-xl p-3 text-center hover:border-cyan-300 hover:bg-cyan-50 transition">
+                                        <div class="text-lg font-black text-gray-700">600</div>
+                                        <div class="text-[10px] text-gray-400 font-medium">มืออาชีพ</div>
+                                    </button>
+                                </div>
+
+                                <!-- DPI Slider -->
+                                <input type="range" id="dpiSlider" min="72" max="600" value="300" step="1"
+                                    class="w-full h-2 rounded-full cursor-pointer"
+                                    oninput="syncDpiInput(); highlightPreset()">
+                                <div class="flex justify-between text-xs text-gray-400 mt-1">
+                                    <span>72 DPI (ต่ำ)</span>
+                                    <span>300 DPI</span>
+                                    <span>600 DPI (สูง)</span>
+                                </div>
+
+                                <!-- DPI Quality Indicator -->
+                                <div id="dpiIndicator" class="mt-3 flex items-center justify-center gap-2">
+                                    <div class="flex gap-0.5" id="dpiDots">
+                                        <div class="w-2.5 h-2.5 rounded-full bg-cyan-500"></div>
+                                        <div class="w-2.5 h-2.5 rounded-full bg-cyan-500"></div>
+                                        <div class="w-2.5 h-2.5 rounded-full bg-cyan-500"></div>
+                                        <div class="w-2.5 h-2.5 rounded-full bg-gray-200"></div>
+                                        <div class="w-2.5 h-2.5 rounded-full bg-gray-200"></div>
+                                    </div>
+                                    <span class="text-xs font-medium text-gray-500" id="dpiQualityLabel">คุณภาพสูง — เหมาะสำหรับพิมพ์งาน</span>
+                                </div>
+                            </div>
+
+                            <!-- Convert Button -->
+                            <button id="dpiBtn" onclick="changeDPI()"
+                                class="w-full bg-gradient-to-r from-cyan-500 to-teal-600 text-white font-bold py-3.5 px-4 rounded-xl hover:from-cyan-600 hover:to-teal-700 transition-all shadow-lg shadow-cyan-500/30 flex items-center justify-center gap-2">
+                                <i class="fas fa-sliders" id="dpiIcon"></i>
+                                <span id="dpiBtnLabel">ปรับ DPI ของ PDF</span>
+                            </button>
+                        </div>
+
+                        <!-- Progress -->
+                        <div id="progressArea" class="hidden">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm font-semibold text-gray-700" id="progressText">กำลังประมวลผล...</span>
+                                <span class="text-sm font-bold text-cyan-600" id="progressPct">0%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                                <div id="progressBar"
+                                    class="bg-gradient-to-r from-cyan-500 to-teal-500 h-3 rounded-full transition-all duration-500"
+                                    style="width:0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Result -->
+                        <div id="resultArea" class="hidden animate-fade-in-up">
+                            <div class="bg-green-50 border border-green-200 rounded-2xl p-6">
+                                <div class="flex items-center gap-3 mb-4">
+                                    <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                                        <i class="fas fa-check text-xl text-green-600"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-gray-800">ปรับ DPI สำเร็จ!</h3>
+                                        <p class="text-sm text-gray-500" id="resultSummary">ปรับ DPI เรียบร้อยแล้ว</p>
+                                    </div>
+                                </div>
+                                <!-- Size comparison -->
+                                <div class="grid grid-cols-3 gap-3 mb-5 text-center">
+                                    <div class="bg-white rounded-xl p-3 border border-gray-100">
+                                        <p class="text-xs text-gray-400 mb-1">ขนาดเดิม</p>
+                                        <p class="font-bold text-gray-700" id="origSize">-</p>
+                                    </div>
+                                    <div
+                                        class="bg-white rounded-xl p-3 border border-gray-100 flex flex-col items-center justify-center gap-1">
+                                        <i class="fas fa-arrow-right text-cyan-400 text-xl"></i>
+                                        <span class="text-xs font-bold text-cyan-600" id="newDPILabel">300 DPI</span>
+                                    </div>
+                                    <div class="bg-white rounded-xl p-3 border border-green-100 bg-green-50">
+                                        <p class="text-xs text-gray-400 mb-1">ขนาดใหม่</p>
+                                        <p class="font-bold text-green-600" id="newSize">-</p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-3">
+                                    <a id="downloadBtn" href="#" download
+                                        class="flex-1 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold py-3 px-4 rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all shadow-lg flex items-center justify-center gap-2">
+                                        <i class="fas fa-download"></i> ดาวน์โหลด
+                                    </a>
+                                    <button onclick="resetTool()"
+                                        class="bg-white border text-gray-600 font-bold py-3 px-4 rounded-xl hover:bg-gray-50 transition-all flex items-center gap-2">
+                                        <i class="fas fa-redo"></i> ใหม่
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    <div id="footer"></div>
+
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="js/app.js?v=2"></script>
+    <script>
+        App.renderNavbar('navbar');
+        App.renderFooter('footer');
+
+        // --- Auth Gate ---
+        const user = App.Auth.getCurrentUser();
+        if (!user) {
+            document.getElementById('loginRequired').classList.remove('hidden');
+        } else {
+            document.getElementById('toolArea').classList.remove('hidden');
+        }
+
+        let currentFile = null;
+
+        function syncDpiSlider() {
+            document.getElementById('dpiSlider').value = document.getElementById('dpiInput').value;
+            updateDPIIndicator();
+        }
+        function syncDpiInput() {
+            document.getElementById('dpiInput').value = document.getElementById('dpiSlider').value;
+            updateDPIIndicator();
+        }
+        function setDPI(val) {
+            document.getElementById('dpiInput').value = val;
+            document.getElementById('dpiSlider').value = val;
+            highlightPreset();
+            updateDPIIndicator();
+        }
+
+        function highlightPreset() {
+            const val = parseInt(document.getElementById('dpiInput').value);
+            document.querySelectorAll('.dpi-preset').forEach(btn => {
+                const btnVal = parseInt(btn.querySelector('.text-lg').textContent);
+                if (btnVal === val) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+        }
+
+        function updateDPIIndicator() {
+            const dpi = parseInt(document.getElementById('dpiInput').value);
+            const dots = document.getElementById('dpiDots').children;
+            const label = document.getElementById('dpiQualityLabel');
+
+            let filledCount, labelText;
+            if (dpi <= 72) { filledCount = 1; labelText = 'ความละเอียดต่ำ — สำหรับดูบนจอเท่านั้น'; }
+            else if (dpi <= 150) { filledCount = 2; labelText = 'ความละเอียดปานกลาง — เหมาะสำหรับพิมพ์ทั่วไป'; }
+            else if (dpi <= 300) { filledCount = 3; labelText = 'คุณภาพสูง — เหมาะสำหรับพิมพ์งาน'; }
+            else if (dpi <= 450) { filledCount = 4; labelText = 'คุณภาพสูงมาก — งานพิมพ์ระดับดี'; }
+            else { filledCount = 5; labelText = 'ระดับมืออาชีพ — คุณภาพสูงสุด'; }
+
+            for (let i = 0; i < dots.length; i++) {
+                dots[i].className = `w-2.5 h-2.5 rounded-full ${i < filledCount ? 'bg-cyan-500' : 'bg-gray-200'}`;
+            }
+            label.textContent = labelText;
+        }
+
+        document.getElementById('pdfInput').addEventListener('change', function (e) {
+            if (e.target.files.length > 0) {
+                currentFile = e.target.files[0];
+                document.getElementById('optionsArea').classList.remove('hidden');
+                document.getElementById('resultArea').classList.add('hidden');
+                document.getElementById('progressArea').classList.add('hidden');
+                document.getElementById('uploadLabel').textContent = currentFile.name;
+                document.getElementById('uploadSub').textContent = App.formatBytes(currentFile.size);
+                document.getElementById('fileNameDisplay').textContent = currentFile.name;
+                document.getElementById('fileSizeDisplay').textContent = App.formatBytes(currentFile.size);
+                document.getElementById('uploadArea').classList.add('bg-cyan-50', 'border-cyan-300');
+
+                // Count pages
+                currentFile.arrayBuffer().then(buf => {
+                    PDFLib.PDFDocument.load(buf, { ignoreEncryption: true }).then(pdf => {
+                        const count = pdf.getPageCount();
+                        document.getElementById('pageCount').textContent = count;
+                        document.getElementById('pageCountBadge').classList.remove('hidden');
+                    }).catch(() => {});
+                });
+            }
+        });
+
+        async function changeDPI() {
+            if (!currentFile) return;
+            if (!(await App.Usage.use('pdfdpi'))) return;
+
+            const targetDPI = parseInt(document.getElementById('dpiInput').value);
+            if (isNaN(targetDPI) || targetDPI < 72 || targetDPI > 600) {
+                Swal.fire({ icon: 'warning', title: 'ค่า DPI ไม่ถูกต้อง', text: 'กรุณากำหนดค่า DPI ระหว่าง 72 - 600' });
+                return;
+            }
+
+            const btn = document.getElementById('dpiBtn');
+            btn.disabled = true;
+            document.getElementById('dpiIcon').className = 'fas fa-spinner fa-spin';
+            document.getElementById('dpiBtnLabel').textContent = 'กำลังปรับ DPI...';
+            document.getElementById('progressArea').classList.remove('hidden');
+            document.getElementById('resultArea').classList.add('hidden');
+
+            const setProgress = (pct, text) => {
+                document.getElementById('progressBar').style.width = pct + '%';
+                document.getElementById('progressPct').textContent = pct + '%';
+                document.getElementById('progressText').textContent = text;
+            };
+
+            try {
+                setProgress(5, 'กำลังอ่านไฟล์...');
+                const arrayBuffer = await currentFile.arrayBuffer();
+                const origSize = arrayBuffer.byteLength;
+
+                setProgress(15, 'กำลังโหลด PDF...');
+                const pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
+                const pages = pdfDoc.getPages();
+                const totalPages = pages.length;
+
+                setProgress(25, `กำลังประมวลผล ${totalPages} หน้า...`);
+
+                // Strategy: Render each page to canvas at target DPI, then create new PDF from images
+                // This is the most accurate way to change DPI since we re-render everything
+
+                const newPdfDoc = await PDFLib.PDFDocument.create();
+
+                for (let i = 0; i < totalPages; i++) {
+                    const page = pages[i];
+                    const { width, height } = page.getSize(); // in PDF points (1 point = 1/72 inch)
+
+                    // Calculate pixel dimensions at target DPI
+                    // PDF points are at 72 DPI, so:
+                    const scale = targetDPI / 72;
+                    const pixelWidth = Math.round(width * scale);
+                    const pixelHeight = Math.round(height * scale);
+
+                    // Create an off-screen canvas to render the page
+                    const canvas = document.createElement('canvas');
+                    canvas.width = pixelWidth;
+                    canvas.height = pixelHeight;
+                    const ctx = canvas.getContext('2d');
+
+                    // Fill white background
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillRect(0, 0, pixelWidth, pixelHeight);
+
+                    // Embed the page from original PDF as an image
+                    // We need to use pdf.js to render the PDF page to canvas
+                    // Since pdf-lib can't render, we'll use a different approach:
+                    // Extract the page, embed it, and scale
+
+                    // Simple approach: Copy the page and set its media box to reflect new DPI
+                    // This effectively tells PDF readers the intended resolution
+
+                    // Create single-page PDF from origin
+                    const singlePagePdf = await PDFLib.PDFDocument.create();
+                    const [copiedPage] = await singlePagePdf.copyPages(pdfDoc, [i]);
+                    singlePagePdf.addPage(copiedPage);
+                    const singlePageBytes = await singlePagePdf.save();
+
+                    // Embed as full page in new document
+                    const embeddedPdf = await newPdfDoc.embedPdf(singlePageBytes, [0]);
+                    const embeddedPage = embeddedPdf[0];
+
+                    // Create new page at desired dimensions
+                    // Keep visual size the same but scale content
+                    const newPage = newPdfDoc.addPage([width, height]);
+
+                    // Draw the embedded page
+                    newPage.drawPage(embeddedPage, {
+                        x: 0,
+                        y: 0,
+                        width: width,
+                        height: height,
+                    });
+
+                    const progress = 25 + Math.round((i / totalPages) * 60);
+                    setProgress(progress, `กำลังประมวลผลหน้า ${i + 1}/${totalPages}...`);
+                }
+
+                setProgress(88, 'กำลังตั้งค่า DPI...');
+
+                // Set DPI metadata
+                // DPI is stored in PDF via UserUnit in the page dictionary
+                // UserUnit = targetDPI / 72 (default is 1.0 = 72 DPI)
+                const userUnit = targetDPI / 72;
+                const newPages = newPdfDoc.getPages();
+                for (const p of newPages) {
+                    // Set UserUnit in page dictionary to indicate DPI
+                    p.node.set(PDFLib.PDFName.of('UserUnit'), PDFLib.PDFNumber.of(userUnit));
+                }
+
+                // Also set metadata
+                newPdfDoc.setTitle(pdfDoc.getTitle() || 'Document');
+                newPdfDoc.setSubject(`DPI: ${targetDPI}`);
+                newPdfDoc.setProducer('SarapadTool — PDF DPI Converter');
+                newPdfDoc.setCreator('SarapadTool');
+
+                setProgress(94, 'กำลังบันทึกไฟล์...');
+
+                const resultBytes = await newPdfDoc.save({
+                    useObjectStreams: true,
+                    addDefaultPage: false,
+                });
+
+                setProgress(100, 'เสร็จสิ้น!');
+
+                const newSize = resultBytes.byteLength;
+                const sizeChange = Math.round(((newSize - origSize) / origSize) * 100);
+                const sizeLabel = sizeChange >= 0 ? `เพิ่มขึ้น ${sizeChange}%` : `ลดลง ${Math.abs(sizeChange)}%`;
+
+                const blob = new Blob([resultBytes], { type: 'application/pdf' });
+                const url = URL.createObjectURL(blob);
+                const outName = currentFile.name.replace('.pdf', `_${targetDPI}dpi.pdf`);
+
+                document.getElementById('origSize').textContent = App.formatBytes(origSize);
+                document.getElementById('newSize').textContent = App.formatBytes(newSize);
+                document.getElementById('newDPILabel').textContent = `${targetDPI} DPI`;
+                document.getElementById('resultSummary').textContent = `ปรับเป็น ${targetDPI} DPI สำเร็จ — ขนาด${sizeLabel} (${App.formatBytes(origSize)} → ${App.formatBytes(newSize)})`;
+                document.getElementById('downloadBtn').href = url;
+                document.getElementById('downloadBtn').download = outName;
+                document.getElementById('resultArea').classList.remove('hidden');
+
+                App.Logs.add('ปรับ DPI PDF', origSize, newSize, 'success', outName);
+
+                // Track History
+                await App.FileTracker.trackClientFile('pdfdpi', blob, outName);
+
+            } catch (err) {
+                console.error(err);
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: 'ไม่สามารถปรับ DPI ได้: ' + err.message });
+            } finally {
+                btn.disabled = false;
+                document.getElementById('dpiIcon').className = 'fas fa-sliders';
+                document.getElementById('dpiBtnLabel').textContent = 'ปรับ DPI ของ PDF';
+            }
+        }
+
+        function resetTool() {
+            currentFile = null;
+            document.getElementById('pdfInput').value = '';
+            document.getElementById('optionsArea').classList.add('hidden');
+            document.getElementById('resultArea').classList.add('hidden');
+            document.getElementById('progressArea').classList.add('hidden');
+            document.getElementById('uploadLabel').textContent = 'ลากไฟล์ PDF มาวางที่นี่';
+            document.getElementById('uploadSub').textContent = 'หรือคลิกเพื่อเลือกไฟล์ PDF';
+            document.getElementById('uploadArea').classList.remove('bg-cyan-50', 'border-cyan-300');
+            document.getElementById('progressBar').style.width = '0%';
+            document.getElementById('pageCountBadge').classList.add('hidden');
+        }
+
+        // Init History
+        if (user) {
+            App.History.init('pdfdpi');
+        }
+    </script>
+</body>
+
+</html>

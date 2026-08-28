@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ลบลายน้ำรูปภาพ | SarapadTool</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Noto Sans Thai"', 'sans-serif'] } } } }</script>
+    <style>
+        body { font-family: 'Noto Sans Thai', sans-serif }
+        @keyframes fadeInUp { from { opacity:0; transform:translateY(15px) } to { opacity:1; transform:translateY(0) } }
+        .animate-fade-in-up { animation: fadeInUp .4s ease-out both }
+        @media (min-width:768px) { .tool-container { max-width:100%!important } }
+        #canvasContainer { position: relative; display: inline-block; }
+        #canvasContainer canvas { display: block; max-width: 100%; height: auto; border-radius: 12px; }
+        #selectionOverlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            cursor: crosshair; z-index: 10;
+        }
+        .selection-rect {
+            position: absolute; border: 2px dashed #ef4444;
+            background: rgba(239, 68, 68, 0.15); z-index: 20;
+            pointer-events: auto; cursor: move;
+        }
+        .selection-rect .delete-btn {
+            position: absolute; top: -10px; right: -10px;
+            width: 22px; height: 22px; border-radius: 50%;
+            background: #ef4444; color: white; border: none; cursor: pointer;
+            font-size: 10px; display: flex; align-items: center; justify-content: center;
+            opacity: 0; transition: opacity .2s;
+        }
+        .selection-rect:hover .delete-btn { opacity: 1; }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+    <div id="navbar"></div>
+    <main class="flex-grow">
+        <div class="tool-container max-w-4xl mx-auto px-4 py-8">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+
+                <!-- Header -->
+                <div class="bg-gradient-to-r from-amber-500 to-orange-600 p-6 text-white">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                            <i class="fas fa-eraser text-2xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-2xl font-bold">ลบลายน้ำรูปภาพ</h1>
+                            <p class="text-amber-100 text-sm">เลือกบริเวณลายน้ำแล้วระบบจะลบออกให้ — ประมวลผลในเบราว์เซอร์</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-8 space-y-6">
+
+                    <!-- Login Required -->
+                    <div id="loginRequired" class="hidden">
+                        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-8 text-center">
+                            <div class="w-20 h-20 bg-amber-100 text-amber-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm">
+                                <i class="fas fa-lock text-4xl"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-gray-800 mb-2">ต้องเข้าสู่ระบบก่อนใช้งาน</h3>
+                            <p class="text-gray-500 text-sm mb-6">เครื่องมือนี้สำหรับสมาชิกที่ลงทะเบียนเท่านั้น<br>กรุณาเข้าสู่ระบบหรือสมัครสมาชิกเพื่อใช้งาน</p>
+                            <a href="login" class="inline-flex items-center gap-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-bold py-3 px-8 rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all shadow-lg shadow-blue-500/30">
+                                <i class="fas fa-sign-in-alt"></i> เข้าสู่ระบบ / สมัครสมาชิก
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Tool Area -->
+                    <div id="toolArea" class="hidden space-y-6">
+
+                        <!-- Instructions -->
+                        <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-5">
+                            <div class="flex items-start gap-3">
+                                <div class="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
+                                    <i class="fas fa-info-circle text-amber-600 text-sm"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-amber-800 mb-2">วิธีใช้งาน — ลบลายน้ำรูปภาพ</h3>
+                                    <ol class="text-sm text-amber-700 space-y-1.5 list-decimal list-inside">
+                                        <li><strong>อัปโหลดรูปภาพ</strong> — ลากไฟล์มาวาง หรือคลิกเพื่อเลือกไฟล์ (JPG, PNG, WebP — ไม่เกิน 100 MB)</li>
+                                        <li><strong>ตรวจสอบข้อมูลรูปภาพ</strong> — ระบบจะแสดงชื่อ ขนาดไฟล์ และความละเอียด (pixel) ให้ทราบ</li>
+                                        <li><strong>วาดกรอบเลือกบริเวณลายน้ำ</strong> — คลิกแล้วลากเมาส์เพื่อวาดสี่เหลี่ยมครอบบริเวณลายน้ำ (สามารถวาดได้หลายจุด, ลบกรอบได้โดยกดปุ่ม ✕ ที่มุมขวาบน)</li>
+                                        <li><strong>เลือกวิธีลบ</strong>:
+                                            <ul class="ml-6 mt-1 space-y-0.5 list-disc text-amber-600">
+                                                <li><strong>Inpainting</strong> — เติมสีจากบริเวณรอบข้างให้ดูเป็นธรรมชาติ (แนะนำ)</li>
+                                                <li><strong>Gaussian Blur</strong> — เบลอบริเวณลายน้ำจนมองไม่เห็น</li>
+                                                <li><strong>เติมสีเฉลี่ย</strong> — เติมสีเฉลี่ยจากขอบของบริเวณที่เลือก</li>
+                                            </ul>
+                                        </li>
+                                        <li><strong>ปรับความเข้มของการลบ</strong> — ใช้ Slider ปรับจากเบา→หนัก (ยิ่งหนักยิ่งลบลึก แต่อาจเสียรายละเอียดภาพ)</li>
+                                        <li><strong>กดปุ่ม "ลบลายน้ำ"</strong> — ระบบจะประมวลผลทุกจุดที่เลือก</li>
+                                        <li><strong>ตรวจสอบผลลัพธ์</strong> — เปรียบเทียบ Before / After และดาวน์โหลดหากพอใจ</li>
+                                    </ol>
+                                    <div class="mt-3 bg-white/60 border border-amber-100 rounded-lg p-3">
+                                        <p class="text-xs text-amber-600"><i class="fas fa-lightbulb text-amber-500 mr-1"></i>
+                                            <strong>ใช้เมื่อไหร่?</strong> — เมื่อต้องการลบลายน้ำออกจากรูปภาพ เช่น:
+                                        </p>
+                                        <ul class="text-xs text-amber-600 mt-1.5 space-y-0.5 ml-4 list-disc">
+                                            <li>ลบลายน้ำโลโก้แบรนด์ที่ติดอยู่มุมภาพ</li>
+                                            <li>ลบข้อความ Copyright / Watermark ที่ทับบนภาพ</li>
+                                            <li>ลบวันที่ / Timestamp ที่ซ้อนทับบนภาพถ่าย</li>
+                                            <li>ลบสัญลักษณ์ / ตราประทับจากภาพเอกสารสแกน</li>
+                                        </ul>
+                                    </div>
+                                    <div class="mt-2 bg-white/60 border border-amber-100 rounded-lg p-3 space-y-1.5">
+                                        <p class="text-xs text-amber-700 font-bold"><i class="fas fa-book mr-1"></i>เปรียบเทียบวิธีลบ:</p>
+                                        <ul class="text-xs text-amber-600 space-y-0.5 ml-4 list-disc">
+                                            <li><strong>Inpainting</strong> — ผลลัพธ์เป็นธรรมชาติที่สุด เหมาะกับพื้นหลังที่มีรายละเอียด (เช่น ภาพวิว, textile)</li>
+                                            <li><strong>Gaussian Blur</strong> — เหมาะกับลายน้ำบนพื้นที่มีสีเรียบ (เช่น ท้องฟ้า, กำแพง) เบลอจนลายน้ำหายสนิท</li>
+                                            <li><strong>เติมสีเฉลี่ย</strong> — เร็วที่สุด เหมาะกับพื้นสีเดียว (เช่น พื้นขาว, เอกสารสแกน)</li>
+                                        </ul>
+                                    </div>
+                                    <div class="mt-2 bg-white/60 border border-amber-100 rounded-lg p-3">
+                                        <p class="text-xs text-amber-500"><i class="fas fa-shield-alt text-green-500 mr-1"></i>
+                                            <strong>ความปลอดภัย:</strong> รูปภาพถูกประมวลผลในเบราว์เซอร์ของคุณเท่านั้น — ไม่อัปโหลดไปเซิร์ฟเวอร์ใดๆ
+                                        </p>
+                                    </div>
+                                    <div class="mt-2 bg-white/60 border border-amber-100 rounded-lg p-3">
+                                        <p class="text-xs text-amber-500"><i class="fas fa-hand-pointer text-amber-400 mr-1"></i>
+                                            <strong>เคล็ดลับ:</strong> ลากกรอบให้ครอบเฉพาะบริเวณลายน้ำเท่านั้น (ไม่ควรกว้างเกินไป) ผลลัพธ์จะดีที่สุดเมื่อลายน้ำอยู่บนพื้นที่สีพื้นเรียบ
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Upload -->
+                        <div id="uploadArea"
+                            class="border-2 border-dashed border-gray-300 rounded-2xl p-10 text-center hover:bg-amber-50 hover:border-amber-300 transition cursor-pointer relative group">
+                            <input type="file" id="imgInput" accept="image/jpeg,image/png,image/webp"
+                                class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                            <div class="pointer-events-none space-y-3">
+                                <div class="w-20 h-20 bg-amber-100 text-amber-500 rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform shadow-sm">
+                                    <i class="fas fa-image text-4xl"></i>
+                                </div>
+                                <p class="text-xl font-bold text-gray-700" id="uploadLabel">ลากรูปภาพมาวางที่นี่</p>
+                                <p class="text-gray-500 text-sm" id="uploadSub">รองรับ JPG, PNG, WebP (ไม่เกิน 100 MB)</p>
+                            </div>
+                        </div>
+
+                        <!-- Editor Area -->
+                        <div id="editorArea" class="hidden space-y-5 animate-fade-in-up">
+                            <!-- File info -->
+                            <div class="bg-amber-50 border border-amber-100 rounded-xl p-4 flex items-center gap-3">
+                                <div class="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                                    <i class="fas fa-image text-amber-500"></i>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="font-semibold text-gray-800 truncate" id="fileNameDisplay">image.jpg</p>
+                                    <p class="text-sm text-gray-500" id="fileSizeDisplay">0 KB</p>
+                                </div>
+                                <div class="bg-amber-100 text-amber-700 text-xs font-bold px-3 py-1 rounded-full">
+                                    <span id="imgDimensions">0×0</span> px
+                                </div>
+                            </div>
+
+                            <!-- Toolbar -->
+                            <div class="bg-gray-50 rounded-xl p-4 border border-gray-200 flex flex-wrap items-center gap-3">
+                                <span class="text-sm font-semibold text-gray-600"><i class="fas fa-mouse-pointer mr-1 text-amber-500"></i>คลิกแล้วลากเพื่อเลือกบริเวณลายน้ำ</span>
+                                <div class="flex-1"></div>
+                                <select id="removeMethod" class="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-amber-300">
+                                    <option value="inpaint">Inpainting (เติมสีจากรอบข้าง)</option>
+                                    <option value="blur">Gaussian Blur (เบลอ)</option>
+                                    <option value="fill">เติมสีเฉลี่ย</option>
+                                </select>
+                                <button onclick="clearSelections()" class="text-sm bg-gray-200 text-gray-600 px-3 py-2 rounded-lg hover:bg-gray-300 transition font-medium">
+                                    <i class="fas fa-trash-alt mr-1"></i>ล้างกรอบ
+                                </button>
+                                <span id="selCount" class="text-xs text-gray-400 hidden">เลือก <span id="selNum">0</span> จุด</span>
+                            </div>
+
+                            <!-- Canvas Preview -->
+                            <div class="bg-gray-100 rounded-xl p-4 flex justify-center overflow-auto max-h-[600px]">
+                                <div id="canvasContainer">
+                                    <canvas id="previewCanvas"></canvas>
+                                    <div id="selectionOverlay"></div>
+                                </div>
+                            </div>
+
+                            <!-- Intensity -->
+                            <div class="bg-gray-50 rounded-xl p-4 border border-gray-200">
+                                <div class="flex justify-between items-center mb-2">
+                                    <label class="text-sm font-semibold text-gray-600">ความเข้มของการลบ</label>
+                                    <span class="text-sm font-bold text-amber-600" id="intensityLabel">ปานกลาง</span>
+                                </div>
+                                <input type="range" id="intensity" min="1" max="5" value="3" step="1"
+                                    class="w-full h-2 rounded-full cursor-pointer accent-amber-500"
+                                    oninput="updateIntensityLabel()">
+                                <div class="flex justify-between text-xs text-gray-400 mt-1">
+                                    <span>เบา</span>
+                                    <span>ปานกลาง</span>
+                                    <span>หนัก</span>
+                                </div>
+                            </div>
+
+                            <!-- Action Button -->
+                            <button id="processBtn" onclick="processImage()"
+                                class="w-full bg-gradient-to-r from-amber-500 to-orange-600 text-white font-bold py-3.5 px-4 rounded-xl hover:from-amber-600 hover:to-orange-700 transition-all shadow-lg shadow-amber-500/30 flex items-center justify-center gap-2">
+                                <i class="fas fa-eraser" id="processIcon"></i>
+                                <span id="processLabel">ลบลายน้ำ</span>
+                            </button>
+                        </div>
+
+                        <!-- Progress -->
+                        <div id="progressArea" class="hidden">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm font-semibold text-gray-700" id="progressText">กำลังประมวลผล...</span>
+                                <span class="text-sm font-bold text-amber-600" id="progressPct">0%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                                <div id="progressBar" class="bg-gradient-to-r from-amber-500 to-orange-500 h-3 rounded-full transition-all duration-500" style="width:0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Result -->
+                        <div id="resultArea" class="hidden animate-fade-in-up">
+                            <div class="bg-green-50 border border-green-200 rounded-2xl p-6">
+                                <div class="flex items-center gap-3 mb-4">
+                                    <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                                        <i class="fas fa-check text-xl text-green-600"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-gray-800">ลบลายน้ำสำเร็จ!</h3>
+                                        <p class="text-sm text-gray-500" id="resultSummary">-</p>
+                                    </div>
+                                </div>
+                                <!-- Before / After -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+                                    <div class="bg-white rounded-xl p-3 border border-gray-100 text-center">
+                                        <p class="text-xs text-gray-400 mb-2 font-semibold">ก่อน</p>
+                                        <canvas id="beforeCanvas" class="max-w-full mx-auto rounded-lg"></canvas>
+                                    </div>
+                                    <div class="bg-white rounded-xl p-3 border border-green-100 text-center">
+                                        <p class="text-xs text-green-600 mb-2 font-semibold">หลัง</p>
+                                        <canvas id="afterCanvas" class="max-w-full mx-auto rounded-lg"></canvas>
+                                    </div>
+                                </div>
+                                <div class="flex gap-3">
+                                    <a id="downloadBtn" href="#" download
+                                        class="flex-1 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold py-3 px-4 rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all shadow-lg flex items-center justify-center gap-2">
+                                        <i class="fas fa-download"></i> ดาวน์โหลด
+                                    </a>
+                                    <button onclick="resetTool()"
+                                        class="bg-white border text-gray-600 font-bold py-3 px-4 rounded-xl hover:bg-gray-50 transition-all flex items-center gap-2">
+                                        <i class="fas fa-redo"></i> ใหม่
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    <div id="footer"></div>
+
+    <script src="js/app.js?v=2"></script>
+    <script>
+        App.renderNavbar('navbar');
+        App.renderFooter('footer');
+
+        const user = App.Auth.getCurrentUser();
+        if (!user) {
+            document.getElementById('loginRequired').classList.remove('hidden');
+        } else {
+            document.getElementById('toolArea').classList.remove('hidden');
+        }
+
+        let currentFile = null;
+        let originalImage = null;
+        let selections = [];
+        let isDrawing = false;
+        let startX, startY;
+        let displayScale = 1;
+
+        function updateIntensityLabel() {
+            const val = parseInt(document.getElementById('intensity').value);
+            const labels = ['', 'เบามาก', 'เบา', 'ปานกลาง', 'หนัก', 'หนักมาก'];
+            document.getElementById('intensityLabel').textContent = labels[val];
+        }
+
+        document.getElementById('imgInput').addEventListener('change', function (e) {
+            if (e.target.files.length > 0) {
+                const file = e.target.files[0];
+                if (file.size > 100 * 1024 * 1024) {
+                    Swal.fire({ icon: 'warning', title: 'ไฟล์ใหญ่เกินไป', text: 'ขนาดไฟล์ต้องไม่เกิน 100 MB' });
+                    return;
+                }
+                currentFile = file;
+                loadImage(file);
+            }
+        });
+
+        function loadImage(file) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const img = new Image();
+                img.onload = function () {
+                    originalImage = img;
+                    const canvas = document.getElementById('previewCanvas');
+                    const maxW = 800;
+                    displayScale = img.width > maxW ? maxW / img.width : 1;
+                    canvas.width = Math.round(img.width * displayScale);
+                    canvas.height = Math.round(img.height * displayScale);
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                    document.getElementById('editorArea').classList.remove('hidden');
+                    document.getElementById('resultArea').classList.add('hidden');
+                    document.getElementById('uploadLabel').textContent = file.name;
+                    document.getElementById('uploadSub').textContent = App.formatBytes(file.size);
+                    document.getElementById('fileNameDisplay').textContent = file.name;
+                    document.getElementById('fileSizeDisplay').textContent = App.formatBytes(file.size);
+                    document.getElementById('imgDimensions').textContent = `${img.width}×${img.height}`;
+                    document.getElementById('uploadArea').classList.add('bg-amber-50', 'border-amber-300');
+
+                    setupSelection();
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function setupSelection() {
+            const overlay = document.getElementById('selectionOverlay');
+            selections = [];
+            overlay.innerHTML = '';
+
+            overlay.addEventListener('mousedown', onMouseDown);
+            overlay.addEventListener('mousemove', onMouseMove);
+            overlay.addEventListener('mouseup', onMouseUp);
+            overlay.addEventListener('touchstart', onTouchStart, { passive: false });
+            overlay.addEventListener('touchmove', onTouchMove, { passive: false });
+            overlay.addEventListener('touchend', onTouchEnd);
+        }
+
+        function getRelativePos(e, overlay) {
+            const rect = overlay.getBoundingClientRect();
+            return {
+                x: (e.clientX || e.touches[0].clientX) - rect.left,
+                y: (e.clientY || e.touches[0].clientY) - rect.top
+            };
+        }
+
+        function onMouseDown(e) {
+            if (e.target.classList.contains('delete-btn')) return;
+            const pos = getRelativePos(e, e.currentTarget);
+            startDrawing(pos.x, pos.y);
+        }
+        function onMouseMove(e) { if (!isDrawing) return; const pos = getRelativePos(e, e.currentTarget); updateDrawing(pos.x, pos.y); }
+        function onMouseUp(e) { finishDrawing(); }
+        function onTouchStart(e) { e.preventDefault(); const pos = getRelativePos(e, e.currentTarget); startDrawing(pos.x, pos.y); }
+        function onTouchMove(e) { e.preventDefault(); if (!isDrawing) return; const pos = getRelativePos(e, e.currentTarget); updateDrawing(pos.x, pos.y); }
+        function onTouchEnd(e) { finishDrawing(); }
+
+        let tempRect = null;
+        function startDrawing(x, y) {
+            isDrawing = true;
+            startX = x; startY = y;
+            tempRect = document.createElement('div');
+            tempRect.className = 'selection-rect';
+            tempRect.style.left = x + 'px'; tempRect.style.top = y + 'px';
+            tempRect.style.width = '0px'; tempRect.style.height = '0px';
+            document.getElementById('selectionOverlay').appendChild(tempRect);
+        }
+
+        function updateDrawing(x, y) {
+            if (!tempRect) return;
+            const w = x - startX; const h = y - startY;
+            tempRect.style.left = (w < 0 ? x : startX) + 'px';
+            tempRect.style.top = (h < 0 ? y : startY) + 'px';
+            tempRect.style.width = Math.abs(w) + 'px';
+            tempRect.style.height = Math.abs(h) + 'px';
+        }
+
+        function finishDrawing() {
+            isDrawing = false;
+            if (!tempRect) return;
+            const w = parseInt(tempRect.style.width);
+            const h = parseInt(tempRect.style.height);
+            if (w < 10 || h < 10) { tempRect.remove(); tempRect = null; return; }
+
+            const overlay = document.getElementById('selectionOverlay');
+            const rect = overlay.getBoundingClientRect();
+            const sel = {
+                x: parseInt(tempRect.style.left) / rect.width,
+                y: parseInt(tempRect.style.top) / rect.height,
+                w: w / rect.width,
+                h: h / rect.height,
+                el: tempRect
+            };
+
+            // Add delete button
+            const delBtn = document.createElement('button');
+            delBtn.className = 'delete-btn';
+            delBtn.innerHTML = '<i class="fas fa-times"></i>';
+            delBtn.onclick = function (e) { e.stopPropagation(); removeSelection(sel); };
+            tempRect.appendChild(delBtn);
+
+            selections.push(sel);
+            tempRect = null;
+            updateSelCount();
+        }
+
+        function removeSelection(sel) {
+            sel.el.remove();
+            selections = selections.filter(s => s !== sel);
+            updateSelCount();
+        }
+
+        function clearSelections() {
+            selections.forEach(s => s.el.remove());
+            selections = [];
+            updateSelCount();
+        }
+
+        function updateSelCount() {
+            const countEl = document.getElementById('selCount');
+            const numEl = document.getElementById('selNum');
+            if (selections.length > 0) {
+                countEl.classList.remove('hidden');
+                numEl.textContent = selections.length;
+            } else {
+                countEl.classList.add('hidden');
+            }
+        }
+
+        async function processImage() {
+            if (!originalImage || selections.length === 0) {
+                Swal.fire({ icon: 'warning', title: 'ยังไม่ได้เลือกบริเวณ', text: 'กรุณาวาดกรอบเลือกบริเวณลายน้ำก่อน' });
+                return;
+            }
+            if (!(await App.Usage.use('removewm_img'))) return;
+
+            const method = document.getElementById('removeMethod').value;
+            const intensity = parseInt(document.getElementById('intensity').value);
+            const btn = document.getElementById('processBtn');
+            btn.disabled = true;
+            document.getElementById('processIcon').className = 'fas fa-spinner fa-spin';
+            document.getElementById('processLabel').textContent = 'กำลังลบลายน้ำ...';
+            document.getElementById('progressArea').classList.remove('hidden');
+
+            const setProgress = (pct, text) => {
+                document.getElementById('progressBar').style.width = pct + '%';
+                document.getElementById('progressPct').textContent = pct + '%';
+                document.getElementById('progressText').textContent = text;
+            };
+
+            try {
+                setProgress(10, 'กำลังเตรียมข้อมูล...');
+
+                // Work at original resolution
+                const workCanvas = document.createElement('canvas');
+                workCanvas.width = originalImage.width;
+                workCanvas.height = originalImage.height;
+                const ctx = workCanvas.getContext('2d');
+                ctx.drawImage(originalImage, 0, 0);
+
+                // Copy for before view
+                const beforeCanvas = document.getElementById('beforeCanvas');
+                const dispScale = Math.min(400 / originalImage.width, 400 / originalImage.height, 1);
+                beforeCanvas.width = Math.round(originalImage.width * dispScale);
+                beforeCanvas.height = Math.round(originalImage.height * dispScale);
+                const bCtx = beforeCanvas.getContext('2d');
+                bCtx.drawImage(originalImage, 0, 0, beforeCanvas.width, beforeCanvas.height);
+
+                setProgress(30, 'กำลังลบลายน้ำ...');
+
+                const imgData = ctx.getImageData(0, 0, workCanvas.width, workCanvas.height);
+                const data = imgData.data;
+                const w = workCanvas.width;
+                const h = workCanvas.height;
+
+                for (let si = 0; si < selections.length; si++) {
+                    const sel = selections[si];
+                    const rx = Math.round(sel.x * w);
+                    const ry = Math.round(sel.y * h);
+                    const rw = Math.round(sel.w * w);
+                    const rh = Math.round(sel.h * h);
+
+                    const passes = intensity;
+
+                    if (method === 'inpaint') {
+                        // Inpainting: Replace each pixel with average of surrounding non-selected pixels
+                        for (let pass = 0; pass < passes; pass++) {
+                            for (let y1 = ry; y1 < ry + rh && y1 < h; y1++) {
+                                for (let x1 = rx; x1 < rx + rw && x1 < w; x1++) {
+                                    let sumR = 0, sumG = 0, sumB = 0, cnt = 0;
+                                    const radius = 3 + pass * 2;
+                                    for (let dy = -radius; dy <= radius; dy++) {
+                                        for (let dx = -radius; dx <= radius; dx++) {
+                                            const nx = x1 + dx, ny = y1 + dy;
+                                            if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+                                            // Prefer pixels outside the selection
+                                            if (nx < rx || nx >= rx + rw || ny < ry || ny >= ry + rh) {
+                                                const idx = (ny * w + nx) * 4;
+                                                sumR += data[idx]; sumG += data[idx + 1]; sumB += data[idx + 2];
+                                                cnt++;
+                                            }
+                                        }
+                                    }
+                                    if (cnt > 0) {
+                                        const idx = (y1 * w + x1) * 4;
+                                        data[idx] = Math.round(sumR / cnt);
+                                        data[idx + 1] = Math.round(sumG / cnt);
+                                        data[idx + 2] = Math.round(sumB / cnt);
+                                    }
+                                }
+                            }
+                        }
+                    } else if (method === 'blur') {
+                        // Gaussian blur within the region
+                        const blurRadius = 5 + intensity * 4;
+                        for (let pass = 0; pass < passes; pass++) {
+                            for (let y1 = ry; y1 < ry + rh && y1 < h; y1++) {
+                                for (let x1 = rx; x1 < rx + rw && x1 < w; x1++) {
+                                    let sumR = 0, sumG = 0, sumB = 0, cnt = 0;
+                                    for (let dy = -blurRadius; dy <= blurRadius; dy++) {
+                                        for (let dx = -blurRadius; dx <= blurRadius; dx++) {
+                                            const nx = x1 + dx, ny = y1 + dy;
+                                            if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+                                            const idx = (ny * w + nx) * 4;
+                                            sumR += data[idx]; sumG += data[idx + 1]; sumB += data[idx + 2];
+                                            cnt++;
+                                        }
+                                    }
+                                    if (cnt > 0) {
+                                        const idx = (y1 * w + x1) * 4;
+                                        data[idx] = Math.round(sumR / cnt);
+                                        data[idx + 1] = Math.round(sumG / cnt);
+                                        data[idx + 2] = Math.round(sumB / cnt);
+                                    }
+                                }
+                            }
+                        }
+                    } else if (method === 'fill') {
+                        // Fill with average color from border
+                        let sumR = 0, sumG = 0, sumB = 0, cnt = 0;
+                        const borderSize = 5;
+                        for (let y1 = Math.max(0, ry - borderSize); y1 < Math.min(h, ry + rh + borderSize); y1++) {
+                            for (let x1 = Math.max(0, rx - borderSize); x1 < Math.min(w, rx + rw + borderSize); x1++) {
+                                if (x1 >= rx && x1 < rx + rw && y1 >= ry && y1 < ry + rh) continue;
+                                const idx = (y1 * w + x1) * 4;
+                                sumR += data[idx]; sumG += data[idx + 1]; sumB += data[idx + 2];
+                                cnt++;
+                            }
+                        }
+                        if (cnt > 0) {
+                            const avgR = Math.round(sumR / cnt);
+                            const avgG = Math.round(sumG / cnt);
+                            const avgB = Math.round(sumB / cnt);
+                            for (let y1 = ry; y1 < ry + rh && y1 < h; y1++) {
+                                for (let x1 = rx; x1 < rx + rw && x1 < w; x1++) {
+                                    const idx = (y1 * w + x1) * 4;
+                                    // Blend with slight noise for natural look
+                                    const noise = (Math.random() - 0.5) * 6;
+                                    data[idx] = Math.min(255, Math.max(0, avgR + noise));
+                                    data[idx + 1] = Math.min(255, Math.max(0, avgG + noise));
+                                    data[idx + 2] = Math.min(255, Math.max(0, avgB + noise));
+                                }
+                            }
+                        }
+                    }
+
+                    setProgress(30 + Math.round((si / selections.length) * 50), `กำลังลบลายน้ำ จุดที่ ${si + 1}/${selections.length}...`);
+                }
+
+                setProgress(85, 'กำลังสร้างไฟล์...');
+                ctx.putImageData(imgData, 0, 0);
+
+                // After preview
+                const afterCanvas = document.getElementById('afterCanvas');
+                afterCanvas.width = beforeCanvas.width;
+                afterCanvas.height = beforeCanvas.height;
+                const aCtx = afterCanvas.getContext('2d');
+                aCtx.drawImage(workCanvas, 0, 0, afterCanvas.width, afterCanvas.height);
+
+                setProgress(95, 'กำลังสร้างไฟล์ดาวน์โหลด...');
+
+                // Determine output format
+                const ext = currentFile.name.split('.').pop().toLowerCase();
+                const mimeType = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+                const quality = ext === 'png' ? undefined : 0.95;
+
+                const blob = await new Promise(resolve => workCanvas.toBlob(resolve, mimeType, quality));
+                const url = URL.createObjectURL(blob);
+                const outName = currentFile.name.replace(/\.\w+$/, '_no_watermark.' + ext);
+
+                setProgress(100, 'เสร็จสิ้น!');
+
+                document.getElementById('resultSummary').textContent = `ลบลายน้ำ ${selections.length} จุดเรียบร้อย (${originalImage.width}×${originalImage.height} px)`;
+                document.getElementById('downloadBtn').href = url;
+                document.getElementById('downloadBtn').download = outName;
+                document.getElementById('resultArea').classList.remove('hidden');
+
+                App.Logs.add('ลบลายน้ำ Image', currentFile.size, blob.size, 'success', outName);
+                await App.FileTracker.trackClientFile('removewm_img', blob, outName);
+
+            } catch (err) {
+                console.error(err);
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: 'ไม่สามารถลบลายน้ำได้: ' + err.message });
+            } finally {
+                btn.disabled = false;
+                document.getElementById('processIcon').className = 'fas fa-eraser';
+                document.getElementById('processLabel').textContent = 'ลบลายน้ำ';
+            }
+        }
+
+        function resetTool() {
+            currentFile = null; originalImage = null;
+            clearSelections();
+            document.getElementById('imgInput').value = '';
+            document.getElementById('editorArea').classList.add('hidden');
+            document.getElementById('resultArea').classList.add('hidden');
+            document.getElementById('progressArea').classList.add('hidden');
+            document.getElementById('uploadLabel').textContent = 'ลากรูปภาพมาวางที่นี่';
+            document.getElementById('uploadSub').textContent = 'รองรับ JPG, PNG, WebP (ไม่เกิน 100 MB)';
+            document.getElementById('uploadArea').classList.remove('bg-amber-50', 'border-amber-300');
+            document.getElementById('progressBar').style.width = '0%';
+        }
+
+        if (user) App.History.init('removewm_img');
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>สร้าง Barcode | SarapadTool</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Noto Sans Thai"', 'sans-serif'] } } } }</script>
+    <style>
+        body {
+            font-family: 'Noto Sans Thai', sans-serif
+        }
+
+        /* Full-width on desktop */
+        @media (min-width: 768px) {
+            .tool-container {
+                max-width: 100% !important;
+            }
+        }
+    </style>
+    <!-- JsBarcode Library -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+    <div id="navbar"></div>
+    <main class="flex-grow">
+        <div class="tool-container max-w-5xl mx-auto px-4 py-8">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="bg-gradient-to-r from-green-500 to-emerald-600 p-6 text-white">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                            <i class="fas fa-barcode text-2xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-2xl font-bold">สร้าง Barcode ฟรี</h1>
+                            <p class="text-green-100 text-sm">รองรับมาตรฐาน Code128, EAN-13, Code39 และอื่นๆ</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-6 md:p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Form -->
+                    <div class="space-y-6">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1.5">ประเภท Barcode</label>
+                            <select id="barcodeType"
+                                class="w-full rounded-xl border-gray-200 shadow-sm focus:border-green-500 focus:ring-2 focus:ring-green-500/20 transition text-sm bg-gray-50 focus:bg-white p-3"
+                                onchange="updateHint()">
+                                <option value="CODE128">Code 128 (ทั่วไป ยืดหยุ่นสูง)</option>
+                                <option value="EAN13">EAN-13 (สินค้าตามมาตรฐานสากล)</option>
+                                <option value="CODE39">Code 39</option>
+                                <option value="UPC">UPC-A</option>
+                                <option value="ITF14">ITF-14</option>
+                                <option value="pharmacode">Pharmacode</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1.5">รหัสข้อมูล</label>
+                            <input type="text" id="barcodeData"
+                                class="w-full rounded-xl border-gray-200 shadow-sm focus:border-green-500 focus:ring-2 focus:ring-green-500/20 transition text-sm bg-gray-50 focus:bg-white p-3"
+                                placeholder="ใส่ข้อมูลตัวเลข/ตัวอักษร" required>
+                            <p id="hint" class="text-xs text-gray-500 mt-1.5">* Code128 รองรับตัวเลข ตัวอักษร
+                                และสัญลักษณ์</p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1.5">ความกว้างเส้น</label>
+                                <select id="lineWidth"
+                                    class="w-full rounded-xl border-gray-200 shadow-sm focus:border-green-500 focus:ring-2 focus:ring-green-500/20 transition text-sm bg-gray-50 focus:bg-white p-3">
+                                    <option value="1">บาง (1px)</option>
+                                    <option value="2" selected>ปกติ (2px)</option>
+                                    <option value="3">หนา (3px)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1.5">ความสูง</label>
+                                <select id="barcodeHeight"
+                                    class="w-full rounded-xl border-gray-200 shadow-sm focus:border-green-500 focus:ring-2 focus:ring-green-500/20 transition text-sm bg-gray-50 focus:bg-white p-3">
+                                    <option value="60">เตี้ย (60px)</option>
+                                    <option value="100" selected>ปกติ (100px)</option>
+                                    <option value="150">สูง (150px)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button onclick="generateBarcode()"
+                            class="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold py-3.5 px-4 rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all shadow-lg shadow-green-500/30 flex items-center justify-center gap-2">
+                            <i class="fas fa-magic"></i> สร้าง Barcode
+                        </button>
+                    </div>
+
+                    <!-- Result -->
+                    <div
+                        class="flex flex-col items-center justify-center bg-gray-50 rounded-xl border-2 border-dashed border-gray-200 p-6 min-h-[350px]">
+                        <div id="barcodePlaceholder" class="text-center">
+                            <i class="fas fa-barcode text-6xl text-gray-200 mb-4"></i>
+                            <p class="text-sm text-gray-400">กรอกข้อมูลทางซ้ายมือ<br>แล้วกดสร้าง Barcode</p>
+                        </div>
+                        <div id="barcodeResult" class="hidden text-center w-full">
+                            <div class="bg-white p-6 rounded-2xl shadow-lg border border-gray-100 mb-5 inline-block">
+                                <svg id="barcodeCanvas"></svg>
+                            </div>
+                            <button onclick="downloadBarcode()"
+                                class="bg-gradient-to-r from-blue-500 to-blue-600 text-white font-bold py-2.5 px-6 rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all shadow-md flex items-center gap-2 mx-auto">
+                                <i class="fas fa-download"></i> ดาวน์โหลด PNG
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    <div id="footer"></div>
+
+    <script src="js/app.js?v=2"></script>
+    <script>
+        App.renderNavbar('navbar');
+        App.renderFooter('footer');
+
+        function updateHint() {
+            const type = document.getElementById('barcodeType').value;
+            const hints = {
+                CODE128: '* Code128 รองรับตัวเลข ตัวอักษร และสัญลักษณ์',
+                EAN13: '* ต้องเป็นตัวเลข 12-13 หลักเท่านั้น (เช่น 5901234123457)',
+                CODE39: '* รองรับตัวพิมพ์ใหญ่ A-Z ตัวเลข และสัญลักษณ์บางตัว',
+                UPC: '* ต้องเป็นตัวเลข 11-12 หลัก',
+                ITF14: '* ต้องเป็นตัวเลข 13-14 หลัก',
+                pharmacode: '* ต้องเป็นตัวเลข 3-131070'
+            };
+            document.getElementById('hint').textContent = hints[type] || '';
+        }
+
+        async function generateBarcode() {
+            const data = document.getElementById('barcodeData').value.trim();
+            if (!data) {
+                Swal.fire({ icon: 'warning', title: 'กรุณากรอกข้อมูล', text: 'ใส่รหัสที่ต้องการสร้าง Barcode' });
+                return;
+            }
+
+            // Check usage limit
+            if (!(await App.Usage.use('barcode'))) return;
+
+            const type = document.getElementById('barcodeType').value;
+            const width = parseInt(document.getElementById('lineWidth').value);
+            const height = parseInt(document.getElementById('barcodeHeight').value);
+
+            try {
+                JsBarcode('#barcodeCanvas', data, {
+                    format: type,
+                    width: width,
+                    height: height,
+                    displayValue: true,
+                    fontSize: 16,
+                    margin: 10,
+                    background: '#ffffff',
+                    lineColor: '#1e293b'
+                });
+                document.getElementById('barcodePlaceholder').classList.add('hidden');
+                document.getElementById('barcodeResult').classList.remove('hidden');
+                App.Logs.add('สร้าง Barcode (' + type + ')', data.length, 0, 'success');
+            } catch (e) {
+                Swal.fire({ icon: 'error', title: 'ข้อมูลไม่ถูกต้อง', text: 'รูปแบบข้อมูลไม่ตรงกับประเภท Barcode ที่เลือก: ' + e.message });
+            }
+        }
+
+        function downloadBarcode() {
+            const svg = document.getElementById('barcodeCanvas');
+            const svgData = new XMLSerializer().serializeToString(svg);
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            const img = new Image();
+            img.onload = async function () {
+                canvas.width = img.width;
+                canvas.height = img.height;
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0);
+                const dataUrl = canvas.toDataURL('image/png');
+
+                const a = document.createElement('a');
+                a.download = 'barcode.png';
+                a.href = dataUrl;
+                a.click();
+
+                a.click();
+
+                // Track History
+                try {
+                    const res = await fetch(dataUrl);
+                    const blob = await res.blob();
+                    await App.FileTracker.trackClientFile('barcode', blob, 'barcode.png');
+                } catch (e) { console.error(e); }
+            };
+            img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
+        }
+
+        // Init History
+        App.History.init('barcode');
+    </script>
+</body>
+
+</html>

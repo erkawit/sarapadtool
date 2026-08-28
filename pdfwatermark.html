@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ลายน้ำ PDF | SarapadTool</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Noto Sans Thai"', 'sans-serif'] } } } }</script>
+    <style>
+        body {
+            font-family: 'Noto Sans Thai', sans-serif
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(15px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .animate-fade-in-up {
+            animation: fadeInUp .4s ease-out both
+        }
+
+        input[type=range] {
+            accent-color: #d97706
+        }
+
+        .wm-tab-active {
+            background: white;
+            color: #b45309;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .1);
+        }
+
+        .wm-tab-inactive {
+            color: #6b7280;
+        }
+
+        .wm-tab-inactive:hover {
+            color: #374151;
+        }
+
+        /* Full-width on desktop */
+        @media (min-width: 768px) {
+            .tool-container {
+                max-width: 100% !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+    <div id="navbar"></div>
+    <main class="flex-grow">
+        <div class="tool-container max-w-3xl mx-auto px-4 py-8">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+
+                <div class="bg-gradient-to-r from-amber-500 to-orange-500 p-6 text-white">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                            <i class="fas fa-stamp text-2xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-2xl font-bold">ลายน้ำไฟล์ PDF</h1>
+                            <p class="text-amber-100 text-sm">เพิ่มลายน้ำข้อความหรือรูปภาพ PNG ลงในทุกหน้าของ PDF</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-6 space-y-5">
+                    <!-- Step 1: Upload PDF -->
+                    <div>
+                        <h2 class="font-bold text-gray-700 mb-2 flex items-center gap-2"><span
+                                class="w-6 h-6 bg-amber-500 text-white rounded-full flex items-center justify-center text-xs font-black">1</span>
+                            เลือกไฟล์ PDF</h2>
+                        <div id="pdfDropZone"
+                            class="border-2 border-dashed border-gray-300 rounded-2xl p-7 text-center hover:bg-amber-50 hover:border-amber-300 transition cursor-pointer relative group">
+                            <input type="file" id="pdfInput" accept=".pdf"
+                                class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                            <div class="pointer-events-none space-y-2">
+                                <div
+                                    class="w-14 h-14 bg-amber-100 text-amber-500 rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+                                    <i class="fas fa-file-pdf text-3xl"></i>
+                                </div>
+                                <p class="font-bold text-gray-700" id="pdfLabel">คลิกหรือลากไฟล์ PDF มาวางที่นี่</p>
+                                <p class="text-sm text-gray-400" id="pdfSub">รองรับไฟล์ PDF ทุกขนาด</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Watermark Options -->
+                    <div id="wmOptions" class="hidden animate-fade-in-up space-y-4">
+                        <h2 class="font-bold text-gray-700 flex items-center gap-2"><span
+                                class="w-6 h-6 bg-amber-500 text-white rounded-full flex items-center justify-center text-xs font-black">2</span>
+                            ตั้งค่าลายน้ำ</h2>
+
+                        <!-- Type Tabs -->
+                        <div class="flex gap-2 bg-gray-100 p-1 rounded-xl">
+                            <button id="tabImg" onclick="switchWmType('image')"
+                                class="flex-1 py-2.5 px-4 rounded-lg font-bold text-sm transition-all wm-tab-active">
+                                <i class="fas fa-image mr-2"></i>รูปภาพ PNG
+                            </button>
+                            <button id="tabText" onclick="switchWmType('text')"
+                                class="flex-1 py-2.5 px-4 rounded-lg font-bold text-sm transition-all wm-tab-inactive"
+                                id="tabTextBtn">
+                                <i class="fas fa-font mr-2"></i>ข้อความ <span id="textLoginBadge"
+                                    class="text-[10px] bg-amber-200 text-amber-800 px-1.5 py-0.5 rounded-full ml-1">ต้องล็อกอิน</span>
+                            </button>
+                        </div>
+
+                        <!-- Image Watermark -->
+                        <div id="wmImage" class="space-y-3">
+                            <div
+                                class="border-2 border-dashed border-gray-200 rounded-xl p-5 text-center hover:bg-amber-50 hover:border-amber-300 transition cursor-pointer relative group">
+                                <input type="file" id="imgInput" accept=".png,image/png"
+                                    class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                                <div class="pointer-events-none space-y-1">
+                                    <div
+                                        class="w-10 h-10 bg-amber-100 text-amber-500 rounded-xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+                                        <i class="fas fa-image text-xl"></i>
+                                    </div>
+                                    <p class="font-semibold text-gray-700 text-sm" id="imgLabel">เลือกไฟล์ PNG
+                                        สำหรับลายน้ำ</p>
+                                    <p class="text-xs text-gray-400">รองรับเฉพาะ PNG (รองรับพื้นหลังโปร่งใส)</p>
+                                </div>
+                            </div>
+                            <img id="imgPreview" src="" alt="preview"
+                                class="hidden max-h-24 mx-auto rounded-lg border border-gray-200 shadow-sm">
+                        </div>
+
+                        <!-- Text Watermark -->
+                        <div id="wmText" class="hidden space-y-3">
+                            <div id="textLoginWarn"
+                                class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-center gap-2 text-sm text-amber-700">
+                                <i class="fas fa-lock"></i>
+                                <span>ต้องเข้าสู่ระบบเพื่อใช้ลายน้ำข้อความ <a href="login"
+                                        class="underline font-semibold">เข้าสู่ระบบ</a></span>
+                            </div>
+                            <div id="textInputArea">
+                                <label class="text-sm font-semibold text-gray-700 mb-1 block">ข้อความลายน้ำ</label>
+                                <input type="text" id="wmTextInput" placeholder="เช่น CONFIDENTIAL, ลับเฉพาะ, ©2025"
+                                    class="w-full border border-gray-200 rounded-xl p-3 focus:border-amber-400 focus:ring-2 focus:ring-amber-200 outline-none text-sm">
+                                <div class="grid grid-cols-2 gap-3 mt-3">
+                                    <div>
+                                        <label
+                                            class="text-xs font-semibold text-gray-600 mb-1 block">ขนาดตัวอักษร</label>
+                                        <input type="number" id="fontSize" value="48" min="12" max="200"
+                                            class="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:border-amber-400 focus:ring-2 focus:ring-amber-200 outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="text-xs font-semibold text-gray-600 mb-1 block">สีข้อความ</label>
+                                        <input type="color" id="textColor" value="#ff0000"
+                                            class="w-full h-10 border border-gray-200 rounded-xl p-1 cursor-pointer">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Opacity -->
+                        <div class="bg-gray-50 rounded-xl p-4 border border-gray-200">
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="font-semibold text-gray-700 text-sm">ความเข้มของลายน้ำ</label>
+                                <span class="text-lg font-black text-amber-600" id="opacityDisplay">30%</span>
+                            </div>
+                            <input type="range" id="opacitySlider" min="5" max="100" value="30" step="5"
+                                class="w-full h-2 rounded-full cursor-pointer"
+                                oninput="document.getElementById('opacityDisplay').textContent = this.value + '%'">
+                            <div class="flex justify-between text-xs text-gray-400 mt-1">
+                                <span>จางมาก</span>
+                                <span>เข้มมาก</span>
+                            </div>
+                        </div>
+
+                        <!-- Position -->
+                        <div>
+                            <label class="text-sm font-semibold text-gray-700 mb-2 block">ตำแหน่งลายน้ำ</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button onclick="setPos('center')" id="posCenter"
+                                    class="pos-btn py-2 px-3 rounded-xl border-2 border-amber-400 bg-amber-50 text-amber-700 font-bold text-xs transition-all">
+                                    <i class="fas fa-crosshairs block mb-1"></i>กลางหน้า
+                                </button>
+                                <button onclick="setPos('tile')" id="posTile"
+                                    class="pos-btn py-2 px-3 rounded-xl border-2 border-gray-200 text-gray-500 font-bold text-xs transition-all hover:border-amber-300">
+                                    <i class="fas fa-th block mb-1"></i>เต็มหน้า
+                                </button>
+                                <button onclick="setPos('diagonal')" id="posDiagonal"
+                                    class="pos-btn py-2 px-3 rounded-xl border-2 border-gray-200 text-gray-500 font-bold text-xs transition-all hover:border-amber-300">
+                                    <i class="fas fa-arrows-alt block mb-1"></i>แนวทแยง
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Apply Button -->
+                        <button id="applyBtn" onclick="applyWatermark()"
+                            class="w-full bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold py-3.5 rounded-xl hover:from-amber-600 hover:to-orange-600 transition-all shadow-lg shadow-amber-500/30 flex items-center justify-center gap-2">
+                            <i class="fas fa-stamp" id="applyIcon"></i>
+                            <span id="applyLabel">เพิ่มลายน้ำ</span>
+                        </button>
+                    </div>
+
+                    <!-- Progress -->
+                    <div id="progressArea" class="hidden">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-semibold text-gray-700" id="progressText">กำลังประมวลผล...</span>
+                            <span class="text-sm font-bold text-amber-600" id="progressPct">0%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                            <div id="progressBar"
+                                class="bg-gradient-to-r from-amber-500 to-orange-500 h-3 rounded-full transition-all duration-500"
+                                style="width:0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Result -->
+                    <div id="resultArea" class="hidden animate-fade-in-up">
+                        <div
+                            class="bg-green-50 border border-green-200 rounded-2xl p-5 flex flex-col sm:flex-row items-center gap-4">
+                            <div
+                                class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-check text-xl text-green-600"></i>
+                            </div>
+                            <div class="flex-1 text-center sm:text-left">
+                                <h3 class="font-bold text-gray-800">เพิ่มลายน้ำสำเร็จ!</h3>
+                                <p class="text-sm text-gray-500" id="resultSummary">-</p>
+                            </div>
+                            <div class="flex gap-2 flex-shrink-0">
+                                <a id="downloadBtn" href="#" download
+                                    class="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold py-2.5 px-5 rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all shadow flex items-center gap-2 text-sm">
+                                    <i class="fas fa-download"></i> ดาวน์โหลด
+                                </a>
+                                <button onclick="resetTool()"
+                                    class="bg-white border text-gray-600 font-bold py-2.5 px-4 rounded-xl hover:bg-gray-50 transition-all text-sm"><i
+                                        class="fas fa-redo"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    <div id="footer"></div>
+
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="js/app.js?v=2"></script>
+    <script>
+        App.renderNavbar('navbar');
+        App.renderFooter('footer');
+
+        let pdfFile = null, imgFile = null, wmType = 'image', wmPos = 'center';
+        const user = App.Auth.getCurrentUser();
+
+        // Hide text login badge if logged in
+        if (user) document.getElementById('textLoginBadge').classList.add('hidden');
+
+        // PDF Upload
+        document.getElementById('pdfInput').addEventListener('change', function (e) {
+            if (!e.target.files.length) return;
+            pdfFile = e.target.files[0];
+            document.getElementById('pdfLabel').textContent = pdfFile.name;
+            document.getElementById('pdfSub').textContent = App.formatBytes(pdfFile.size);
+            document.getElementById('pdfDropZone').classList.add('bg-amber-50', 'border-amber-300');
+            document.getElementById('wmOptions').classList.remove('hidden');
+            document.getElementById('resultArea').classList.add('hidden');
+        });
+
+        // Image Upload
+        document.getElementById('imgInput').addEventListener('change', function (e) {
+            if (!e.target.files.length) return;
+            imgFile = e.target.files[0];
+            document.getElementById('imgLabel').textContent = imgFile.name;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                const prev = document.getElementById('imgPreview');
+                prev.src = ev.target.result;
+                prev.classList.remove('hidden');
+            };
+            reader.readAsDataURL(imgFile);
+        });
+
+        function switchWmType(t) {
+            if (t === 'text' && !user) {
+                Swal.fire({ icon: 'info', title: 'ต้องเข้าสู่ระบบ', text: 'ฟีเจอร์ลายน้ำข้อความสำหรับสมาชิกเท่านั้น', confirmButtonText: 'เข้าสู่ระบบ', showCancelButton: true, cancelButtonText: 'ยกเลิก' })
+                    .then(r => { if (r.isConfirmed) location.href = 'login.html'; });
+                return;
+            }
+            wmType = t;
+            document.getElementById('wmImage').classList.toggle('hidden', t !== 'image');
+            document.getElementById('wmText').classList.toggle('hidden', t !== 'text');
+            document.getElementById('tabImg').className = 'flex-1 py-2.5 px-4 rounded-lg font-bold text-sm transition-all ' + (t === 'image' ? 'wm-tab-active' : 'wm-tab-inactive');
+            document.getElementById('tabText').className = 'flex-1 py-2.5 px-4 rounded-lg font-bold text-sm transition-all ' + (t === 'text' ? 'wm-tab-active' : 'wm-tab-inactive');
+        }
+
+        function setPos(p) {
+            wmPos = p;
+            document.querySelectorAll('.pos-btn').forEach(b => {
+                b.className = 'pos-btn py-2 px-3 rounded-xl border-2 border-gray-200 text-gray-500 font-bold text-xs transition-all hover:border-amber-300';
+            });
+            const active = document.getElementById('pos' + p.charAt(0).toUpperCase() + p.slice(1));
+            if (active) active.className = 'pos-btn py-2 px-3 rounded-xl border-2 border-amber-400 bg-amber-50 text-amber-700 font-bold text-xs transition-all';
+        }
+
+        // Helper: hex to rgb
+        function hexToRgb(hex) {
+            const r = parseInt(hex.slice(1, 3), 16) / 255;
+            const g = parseInt(hex.slice(3, 5), 16) / 255;
+            const b = parseInt(hex.slice(5, 7), 16) / 255;
+            return { r, g, b };
+        }
+
+        async function applyWatermark() {
+            if (!pdfFile) { Swal.fire({ icon: 'warning', title: 'กรุณาเลือกไฟล์ PDF' }); return; }
+            if (wmType === 'image' && !imgFile) { Swal.fire({ icon: 'warning', title: 'กรุณาเลือกรูปภาพ PNG' }); return; }
+            if (wmType === 'text' && !user) { Swal.fire({ icon: 'info', title: 'ต้องเข้าสู่ระบบ' }); return; }
+            if (wmType === 'text' && !document.getElementById('wmTextInput').value.trim()) { Swal.fire({ icon: 'warning', title: 'กรุณาพิมพ์ข้อความลายน้ำ' }); return; }
+            if (!(await App.Usage.use('pdfwatermark'))) return;
+
+            const btn = document.getElementById('applyBtn');
+            btn.disabled = true;
+            document.getElementById('applyIcon').className = 'fas fa-spinner fa-spin';
+            document.getElementById('applyLabel').textContent = 'กำลังเพิ่มลายน้ำ...';
+            document.getElementById('progressArea').classList.remove('hidden');
+            document.getElementById('resultArea').classList.add('hidden');
+
+            const opacity = parseInt(document.getElementById('opacitySlider').value) / 100;
+            const setP = (p, t) => { document.getElementById('progressBar').style.width = p + '%'; document.getElementById('progressPct').textContent = p + '%'; document.getElementById('progressText').textContent = t; };
+
+            try {
+                setP(10, 'กำลังอ่านไฟล์ PDF...');
+                const pdfBytes = await pdfFile.arrayBuffer();
+                const pdfDoc = await PDFLib.PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+                const pages = pdfDoc.getPages();
+
+                if (wmType === 'image') {
+                    setP(30, 'กำลังโหลดรูปภาพ...');
+                    const imgBytes = await imgFile.arrayBuffer();
+                    const pngImage = await pdfDoc.embedPng(imgBytes);
+                    const { width: iw, height: ih } = pngImage.scale(1);
+
+                    for (let i = 0; i < pages.length; i++) {
+                        setP(30 + Math.round((i / pages.length) * 60), `กำลังเพิ่มลายน้ำหน้า ${i + 1}/${pages.length}...`);
+                        const page = pages[i];
+                        const { width: pw, height: ph } = page.getSize();
+
+                        if (wmPos === 'center') {
+                            const scale = Math.min(pw * 0.5 / iw, ph * 0.5 / ih);
+                            const dw = iw * scale, dh = ih * scale;
+                            // x,y = bottom-left of image in PDF coords; center = 50% of page
+                            const cx = pw * 0.5 - dw * 0.5;
+                            const cy = ph * 0.5 - dh * 0.5;
+                            page.drawImage(pngImage, { x: cx, y: cy, width: dw, height: dh, opacity });
+                        } else if (wmPos === 'diagonal') {
+                            const scale = Math.min(pw * 0.6 / iw, ph * 0.6 / ih);
+                            const dw = iw * scale, dh = ih * scale;
+                            // pdf-lib rotates around image bottom-left; offset so image center lands at page center
+                            const rad45 = Math.PI / 4;
+                            const cx = pw * 0.5 - (dw * Math.cos(rad45) - dh * Math.sin(rad45)) * 0.5;
+                            const cy = ph * 0.5 - (dh * Math.cos(rad45) + dw * Math.sin(rad45)) * 0.5;
+                            page.drawImage(pngImage, { x: cx, y: cy, width: dw, height: dh, opacity, rotate: PDFLib.degrees(45) });
+                        } else { // tile
+                            const scale = Math.min(pw * 0.25 / iw, ph * 0.25 / ih);
+                            const dw = iw * scale, dh = ih * scale;
+                            const cols = Math.ceil(pw / dw) + 2, rows = Math.ceil(ph / dh) + 2;
+                            for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+                                page.drawImage(pngImage, { x: c * dw - dw, y: r * dh - dh, width: dw, height: dh, opacity });
+                            }
+                        }
+                    }
+                } else {
+                    // Text watermark — render via Canvas to support Thai/Unicode
+                    const text = document.getElementById('wmTextInput').value.trim();
+                    const fontSize = parseInt(document.getElementById('fontSize').value) || 48;
+                    const hexColor = document.getElementById('textColor').value;
+
+                    // Render text to canvas PNG (supports any Unicode/Thai via browser fonts)
+                    function makeTextPng(text, fontSize, hexColor, angle = 0) {
+                        const cvs = document.createElement('canvas');
+                        const ctx = cvs.getContext('2d');
+                        const fontStr = `bold ${fontSize}px "Noto Sans Thai", sans-serif`;
+                        ctx.font = fontStr;
+                        const measured = ctx.measureText(text);
+                        const tw = Math.ceil(measured.width) + 20;
+                        const th = fontSize + 20;
+                        cvs.width = tw; cvs.height = th;
+                        ctx.font = fontStr;
+                        ctx.fillStyle = hexColor;
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(text, 10, th / 2);
+                        return { dataUrl: cvs.toDataURL('image/png'), tw, th };
+                    }
+
+                    const { dataUrl, tw, th } = makeTextPng(text, fontSize, hexColor);
+                    const pngBytes = await fetch(dataUrl).then(r => r.arrayBuffer());
+                    const pngImage = await pdfDoc.embedPng(pngBytes);
+
+                    for (let i = 0; i < pages.length; i++) {
+                        setP(20 + Math.round((i / pages.length) * 70), `กำลังเพิ่มลายน้ำหน้า ${i + 1}/${pages.length}...`);
+                        const page = pages[i];
+                        const { width: pw, height: ph } = page.getSize();
+                        const scale = Math.min(pw * 0.6 / tw, 1);
+                        const dw = tw * scale, dh = th * scale;
+
+                        if (wmPos === 'center') {
+                            // Bottom-left origin: center image at exactly 50% width, 50% height
+                            const cx = pw * 0.5 - dw * 0.5;
+                            const cy = ph * 0.5 - dh * 0.5;
+                            page.drawImage(pngImage, { x: cx, y: cy, width: dw, height: dh, opacity });
+                        } else if (wmPos === 'diagonal') {
+                            // Rotate 45° around image bottom-left; offset so image center = page center
+                            const rad45 = Math.PI / 4;
+                            const cx = pw * 0.5 - (dw * Math.cos(rad45) - dh * Math.sin(rad45)) * 0.5;
+                            const cy = ph * 0.5 - (dh * Math.cos(rad45) + dw * Math.sin(rad45)) * 0.5;
+                            page.drawImage(pngImage, { x: cx, y: cy, width: dw, height: dh, opacity, rotate: PDFLib.degrees(45) });
+                        } else { // tile
+                            const gapX = dw + 50, gapY = dh + 50;
+                            const cols = Math.ceil(pw / gapX) + 2, rows = Math.ceil(ph / gapY) + 2;
+                            for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+                                page.drawImage(pngImage, { x: c * gapX - gapX, y: r * gapY - gapY, width: dw, height: dh, opacity });
+                            }
+                        }
+                    }
+                }
+
+                setP(95, 'กำลังสร้างไฟล์...');
+                const outBytes = await pdfDoc.save();
+                const blob = new Blob([outBytes], { type: 'application/pdf' });
+                const outName = pdfFile.name.replace('.pdf', '_watermarked.pdf');
+                setP(100, 'เสร็จสิ้น!');
+
+                document.getElementById('downloadBtn').href = URL.createObjectURL(blob);
+                document.getElementById('downloadBtn').download = outName;
+                document.getElementById('resultSummary').textContent = `เพิ่มลายน้ำ ${pages.length} หน้า (${App.formatBytes(outBytes.byteLength)})`;
+                document.getElementById('resultArea').classList.remove('hidden');
+
+                App.Logs.add('เพิ่มลายน้ำ PDF', pdfFile.size, outBytes.byteLength, 'success', outName);
+
+                // Track History
+                await App.FileTracker.trackClientFile('pdfwatermark', blob, outName);
+
+            } catch (err) {
+                console.error(err);
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message });
+            } finally {
+                btn.disabled = false;
+                document.getElementById('applyIcon').className = 'fas fa-stamp';
+                document.getElementById('applyLabel').textContent = 'เพิ่มลายน้ำ';
+            }
+        }
+
+        function resetTool() {
+            pdfFile = null; imgFile = null;
+            document.getElementById('pdfInput').value = '';
+            document.getElementById('imgInput').value = '';
+            document.getElementById('wmOptions').classList.add('hidden');
+            document.getElementById('resultArea').classList.add('hidden');
+            document.getElementById('progressArea').classList.add('hidden');
+            document.getElementById('pdfLabel').textContent = 'คลิกหรือลากไฟล์ PDF มาวางที่นี่';
+            document.getElementById('pdfSub').textContent = 'รองรับไฟล์ PDF ทุกขนาด';
+            document.getElementById('pdfDropZone').classList.remove('bg-amber-50', 'border-amber-300');
+            document.getElementById('imgLabel').textContent = 'เลือกไฟล์ PNG สำหรับลายน้ำ';
+            document.getElementById('imgPreview').classList.add('hidden');
+            document.getElementById('progressBar').style.width = '0%';
+        }
+
+        // Init History
+        App.History.init('pdfwatermark');
+    </script>
+</body>
+
+</html>

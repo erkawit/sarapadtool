@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ดาวน์โหลด Thumbnail | SarapadTool</title>
+    <meta name="description" content="ดาวน์โหลดรูปภาพหน้าปก (Thumbnail) จาก YouTube และ Facebook ได้ง่ายๆ รองรับความละเอียดสูงสุด 1080p">
+    <link rel="icon" type="image/png" sizes="64x64" href="../img/favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="../img/apple-touch-icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Noto Sans Thai"', 'sans-serif'] } } } }</script>
+    <style>
+        body {
+            font-family: 'Noto Sans Thai', sans-serif
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(15px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .animate-fade-in-up {
+            animation: fadeInUp .4s ease-out both
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: -200% 0
+            }
+
+            100% {
+                background-position: 200% 0
+            }
+        }
+
+        .shimmer-loading {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+
+        .thumbnail-card {
+            transition: transform .3s, box-shadow .3s;
+        }
+
+        .thumbnail-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.15);
+        }
+
+        .resolution-btn {
+            transition: all .2s ease;
+        }
+
+        .resolution-btn:hover:not(.active) {
+            transform: translateY(-2px);
+        }
+
+        .resolution-btn.active {
+            transform: scale(1.05);
+        }
+
+        @keyframes pulse-glow {
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.4)
+            }
+
+            50% {
+                box-shadow: 0 0 0 8px rgba(168, 85, 247, 0)
+            }
+        }
+
+        .pulse-glow {
+            animation: pulse-glow 2s infinite;
+        }
+
+        /* Full-width on desktop */
+        @media (min-width: 768px) {
+            .tool-container {
+                max-width: 100% !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+    <div id="navbar"></div>
+    <main class="flex-grow">
+        <div class="tool-container max-w-4xl mx-auto px-4 py-8">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+
+                <!-- Header -->
+                <div class="bg-gradient-to-r from-purple-500 via-fuchsia-500 to-pink-500 p-6 text-white relative overflow-hidden">
+                    <div class="absolute inset-0 overflow-hidden pointer-events-none">
+                        <div class="absolute -top-6 -right-6 w-32 h-32 bg-white/10 rounded-full"></div>
+                        <div class="absolute bottom-0 left-1/4 w-20 h-20 bg-white/5 rounded-full"></div>
+                    </div>
+                    <div class="flex items-center gap-3 relative z-10">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                            <i class="fas fa-image text-2xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-2xl font-bold">ดาวน์โหลด Thumbnail</h1>
+                            <p class="text-purple-100 text-sm">ดาวน์โหลดรูปภาพหน้าปก (Thumbnail) จาก YouTube และ Facebook คุณภาพสูง</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-8">
+
+                    <!-- Platform Selector -->
+                    <div class="flex gap-3 mb-6">
+                        <button id="btn-youtube" onclick="selectPlatform('youtube')"
+                            class="flex-1 flex items-center justify-center gap-2.5 py-3.5 px-4 rounded-xl font-bold text-sm transition-all border-2 border-red-500 bg-red-50 text-red-600 shadow-sm shadow-red-500/10">
+                            <i class="fab fa-youtube text-lg"></i> YouTube
+                        </button>
+                        <button id="btn-facebook" onclick="selectPlatform('facebook')"
+                            class="flex-1 flex items-center justify-center gap-2.5 py-3.5 px-4 rounded-xl font-bold text-sm transition-all border-2 border-gray-200 bg-white text-gray-400 hover:border-blue-300 hover:text-blue-500 hover:bg-blue-50">
+                            <i class="fab fa-facebook text-lg"></i> Facebook
+                        </button>
+                    </div>
+
+                    <!-- URL Input -->
+                    <div class="relative mb-6">
+                        <div class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
+                            <i class="fas fa-link text-lg"></i>
+                        </div>
+                        <input type="url" id="urlInput"
+                            class="w-full pl-12 pr-4 py-4 rounded-xl border-2 border-gray-200 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 outline-none text-sm font-medium bg-gray-50 focus:bg-white transition-all"
+                            placeholder="วาง URL ของวิดีโอที่นี่ เช่น https://www.youtube.com/watch?v=..."
+                            id="urlInput">
+                        <button onclick="clearUrl()" id="clearBtn"
+                            class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-red-500 transition p-1.5 rounded-full hover:bg-red-50">
+                            <i class="fas fa-times-circle"></i>
+                        </button>
+                    </div>
+
+                    <!-- Resolution Selector -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-semibold text-gray-700 mb-3">
+                            <i class="fas fa-sliders mr-1.5 text-purple-500"></i> เลือกความละเอียด
+                        </label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="resolutionGrid">
+                            <button onclick="selectResolution('maxresdefault', this)"
+                                class="resolution-btn active flex flex-col items-center gap-1.5 py-4 px-3 rounded-xl border-2 border-purple-500 bg-purple-50 text-purple-700 font-bold text-sm shadow-sm shadow-purple-500/10">
+                                <div class="w-8 h-8 bg-purple-500 text-white rounded-lg flex items-center justify-center text-xs font-extrabold">HD</div>
+                                <span>1080p</span>
+                                <span class="text-[10px] text-purple-400 font-medium">คุณภาพสูงสุด</span>
+                            </button>
+                            <button onclick="selectResolution('sddefault', this)"
+                                class="resolution-btn flex flex-col items-center gap-1.5 py-4 px-3 rounded-xl border-2 border-gray-200 bg-white text-gray-500 font-bold text-sm hover:border-blue-300 hover:text-blue-600 hover:bg-blue-50">
+                                <div class="w-8 h-8 bg-gray-300 text-white rounded-lg flex items-center justify-center text-xs font-extrabold">HD</div>
+                                <span>720p</span>
+                                <span class="text-[10px] text-gray-400 font-medium">ปานกลาง</span>
+                            </button>
+                            <button onclick="selectResolution('hqdefault', this)"
+                                class="resolution-btn flex flex-col items-center gap-1.5 py-4 px-3 rounded-xl border-2 border-gray-200 bg-white text-gray-500 font-bold text-sm hover:border-green-300 hover:text-green-600 hover:bg-green-50">
+                                <div class="w-8 h-8 bg-gray-300 text-white rounded-lg flex items-center justify-center text-xs font-extrabold">SD</div>
+                                <span>480p</span>
+                                <span class="text-[10px] text-gray-400 font-medium">ประหยัด</span>
+                            </button>
+                            <button onclick="selectResolution('default', this)"
+                                class="resolution-btn flex flex-col items-center gap-1.5 py-4 px-3 rounded-xl border-2 border-gray-200 bg-white text-gray-500 font-bold text-sm hover:border-orange-300 hover:text-orange-600 hover:bg-orange-50">
+                                <div class="w-8 h-8 bg-gray-300 text-white rounded-lg flex items-center justify-center text-xs font-extrabold">LQ</div>
+                                <span>120p</span>
+                                <span class="text-[10px] text-gray-400 font-medium">ขนาดเล็ก</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Fetch Button -->
+                    <button id="fetchBtn" onclick="fetchThumbnail()"
+                        class="w-full bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white font-bold py-4 px-6 rounded-xl hover:from-purple-700 hover:to-fuchsia-700 transition-all shadow-lg shadow-purple-500/25 flex items-center justify-center gap-2.5 disabled:opacity-50 disabled:cursor-not-allowed pulse-glow text-base">
+                        <i class="fas fa-download" id="fetchIcon"></i>
+                        <span id="fetchLabel">ดึงรูป Thumbnail</span>
+                    </button>
+
+                    <!-- Preview & Download Area -->
+                    <div id="resultArea" class="hidden mt-8 animate-fade-in-up">
+                        <div class="bg-gradient-to-br from-gray-50 to-purple-50/30 border border-gray-200 rounded-2xl p-6 overflow-hidden">
+                            <!-- Thumbnail Preview -->
+                            <div class="relative group mb-5">
+                                <img id="thumbnailPreview" src="" alt="Thumbnail Preview"
+                                    class="w-full rounded-xl shadow-lg border border-gray-200 bg-gray-100"
+                                    style="aspect-ratio: 16/9; object-fit: cover;">
+                                <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition rounded-xl flex items-center justify-center">
+                                    <a id="viewFullBtn" href="" target="_blank"
+                                        class="bg-white/90 text-gray-800 font-bold py-2.5 px-5 rounded-full text-sm hover:bg-white transition shadow-lg flex items-center gap-2">
+                                        <i class="fas fa-expand"></i> ดูขนาดเต็ม
+                                    </a>
+                                </div>
+                            </div>
+
+                            <!-- Video Info -->
+                            <div id="videoInfoArea" class="hidden mb-5">
+                                <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm">
+                                    <h3 id="videoTitle" class="font-bold text-gray-800 text-base mb-1 line-clamp-2"></h3>
+                                    <p class="text-xs text-gray-400">
+                                        <i class="fas fa-image mr-1"></i>
+                                        <span id="resolutionLabel">ความละเอียด: 1920×1080</span>
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Buttons -->
+                            <div class="flex flex-col sm:flex-row gap-3">
+                                <button onclick="downloadThumbnail()"
+                                    class="flex-1 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold py-3.5 px-6 rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all shadow-lg shadow-green-500/25 flex items-center justify-center gap-2.5">
+                                    <i class="fas fa-download"></i> ดาวน์โหลดรูปภาพ
+                                </button>
+                                <button onclick="resetForm()"
+                                    class="bg-white border border-gray-200 text-gray-600 font-bold py-3.5 px-6 rounded-xl hover:bg-gray-50 transition flex items-center justify-center gap-2 shadow-sm">
+                                    <i class="fas fa-redo-alt"></i> ดึงรูปใหม่
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Info Section -->
+                    <div class="mt-10 space-y-6">
+
+                        <!-- How to use -->
+                        <div class="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl p-6">
+                            <h3 class="font-bold text-blue-800 text-lg flex items-center gap-2 mb-4">
+                                <div class="w-8 h-8 bg-blue-500 text-white rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-book-open text-sm"></i>
+                                </div>
+                                วิธีใช้งาน
+                            </h3>
+                            <div class="space-y-3">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-7 h-7 bg-blue-500 text-white rounded-full flex items-center justify-center text-xs font-extrabold flex-shrink-0 mt-0.5">1</div>
+                                    <div>
+                                        <p class="text-sm font-semibold text-gray-800">เลือกแพลตฟอร์ม</p>
+                                        <p class="text-xs text-gray-500">เลือก YouTube หรือ Facebook ตามต้องการ</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start gap-3">
+                                    <div class="w-7 h-7 bg-blue-500 text-white rounded-full flex items-center justify-center text-xs font-extrabold flex-shrink-0 mt-0.5">2</div>
+                                    <div>
+                                        <p class="text-sm font-semibold text-gray-800">วาง URL ของวิดีโอ</p>
+                                        <p class="text-xs text-gray-500">คัดลอก URL จากแถบที่อยู่ของเบราว์เซอร์แล้ววางลงในช่องกรอก URL</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start gap-3">
+                                    <div class="w-7 h-7 bg-blue-500 text-white rounded-full flex items-center justify-center text-xs font-extrabold flex-shrink-0 mt-0.5">3</div>
+                                    <div>
+                                        <p class="text-sm font-semibold text-gray-800">เลือกความละเอียด</p>
+                                        <p class="text-xs text-gray-500">เลือกความละเอียดที่ต้องการ: 1080p (สูงสุด), 720p, 480p หรือ 120p</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start gap-3">
+                                    <div class="w-7 h-7 bg-blue-500 text-white rounded-full flex items-center justify-center text-xs font-extrabold flex-shrink-0 mt-0.5">4</div>
+                                    <div>
+                                        <p class="text-sm font-semibold text-gray-800">กดดึงรูปแล้วดาวน์โหลด</p>
+                                        <p class="text-xs text-gray-500">กดปุ่ม "ดึงรูป Thumbnail" เพื่อดูตัวอย่าง แล้วกดดาวน์โหลด</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tips -->
+                        <div class="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-6">
+                            <h3 class="font-bold text-amber-800 text-lg flex items-center gap-2 mb-4">
+                                <div class="w-8 h-8 bg-amber-500 text-white rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-lightbulb text-sm"></i>
+                                </div>
+                                คำแนะนำ
+                            </h3>
+                            <ul class="space-y-2.5">
+                                <li class="flex items-start gap-2.5 text-sm text-gray-700">
+                                    <i class="fas fa-check-circle text-amber-500 mt-0.5 flex-shrink-0"></i>
+                                    <span><strong>YouTube</strong> — รองรับ URL ทั้ง youtube.com และ youtu.be ความละเอียดสูงสุด 1920×1080 พิกเซล</span>
+                                </li>
+                                <li class="flex items-start gap-2.5 text-sm text-gray-700">
+                                    <i class="fas fa-check-circle text-amber-500 mt-0.5 flex-shrink-0"></i>
+                                    <span><strong>Facebook</strong> — รองรับ URL วิดีโอจาก facebook.com/watch, fb.watch และ URL แชร์</span>
+                                </li>
+                                <li class="flex items-start gap-2.5 text-sm text-gray-700">
+                                    <i class="fas fa-check-circle text-amber-500 mt-0.5 flex-shrink-0"></i>
+                                    <span>บางวิดีโออาจไม่มี Thumbnail ความละเอียด 1080p ระบบจะดาวน์โหลดความละเอียดที่ใกล้เคียงที่สุดให้อัตโนมัติ</span>
+                                </li>
+                                <li class="flex items-start gap-2.5 text-sm text-gray-700">
+                                    <i class="fas fa-check-circle text-amber-500 mt-0.5 flex-shrink-0"></i>
+                                    <span>รูปภาพที่ดาวน์โหลดจะเป็นไฟล์ <strong>.jpg</strong> สามารถนำไปใช้ได้เลยทันที</span>
+                                </li>
+                                <li class="flex items-start gap-2.5 text-sm text-gray-700">
+                                    <i class="fas fa-info-circle text-blue-500 mt-0.5 flex-shrink-0"></i>
+                                    <span>สำหรับ Facebook: วิดีโอต้องตั้งค่าเป็น <strong>สาธารณะ (Public)</strong> จึงจะดึงรูปได้</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Supported URL Formats -->
+                        <div class="bg-gradient-to-br from-gray-50 to-slate-50 border border-gray-200 rounded-2xl p-6">
+                            <h3 class="font-bold text-gray-800 text-lg flex items-center gap-2 mb-4">
+                                <div class="w-8 h-8 bg-gray-700 text-white rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-link text-sm"></i>
+                                </div>
+                                รูปแบบ URL ที่รองรับ
+                            </h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm">
+                                    <div class="flex items-center gap-2 mb-3">
+                                        <i class="fab fa-youtube text-red-500 text-lg"></i>
+                                        <span class="font-bold text-gray-800 text-sm">YouTube</span>
+                                    </div>
+                                    <div class="space-y-1.5 text-xs text-gray-500 font-mono">
+                                        <p class="bg-gray-50 px-3 py-1.5 rounded-lg break-all">youtube.com/watch?v=VIDEO_ID</p>
+                                        <p class="bg-gray-50 px-3 py-1.5 rounded-lg break-all">youtu.be/VIDEO_ID</p>
+                                        <p class="bg-gray-50 px-3 py-1.5 rounded-lg break-all">youtube.com/embed/VIDEO_ID</p>
+                                        <p class="bg-gray-50 px-3 py-1.5 rounded-lg break-all">youtube.com/shorts/VIDEO_ID</p>
+                                    </div>
+                                </div>
+                                <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm">
+                                    <div class="flex items-center gap-2 mb-3">
+                                        <i class="fab fa-facebook text-blue-600 text-lg"></i>
+                                        <span class="font-bold text-gray-800 text-sm">Facebook</span>
+                                    </div>
+                                    <div class="space-y-1.5 text-xs text-gray-500 font-mono">
+                                        <p class="bg-gray-50 px-3 py-1.5 rounded-lg break-all">facebook.com/watch/?v=VIDEO_ID</p>
+                                        <p class="bg-gray-50 px-3 py-1.5 rounded-lg break-all">facebook.com/reel/VIDEO_ID</p>
+                                        <p class="bg-gray-50 px-3 py-1.5 rounded-lg break-all">fb.watch/VIDEO_ID</p>
+                                        <p class="bg-gray-50 px-3 py-1.5 rounded-lg break-all">facebook.com/.../videos/VIDEO_ID</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    <div id="footer"></div>
+
+    <script src="../js/app.js?v=2"></script>
+    <script>
+        App.setBaseUrl('../api/');
+        App.renderNavbar('navbar', '../');
+        App.renderFooter('footer', '../');
+
+        let currentPlatform = 'youtube';
+        let currentResolution = 'maxresdefault';
+        let currentThumbnailUrl = '';
+        let currentVideoId = '';
+
+        // Resolution map
+        const resolutionMap = {
+            'maxresdefault': { label: '1080p', size: '1920×1080' },
+            'sddefault': { label: '720p', size: '1280×720' },
+            'hqdefault': { label: '480p', size: '480×360' },
+            'default': { label: '120p', size: '120×90' },
+        };
+
+        function selectPlatform(platform) {
+            currentPlatform = platform;
+            const ytBtn = document.getElementById('btn-youtube');
+            const fbBtn = document.getElementById('btn-facebook');
+
+            if (platform === 'youtube') {
+                ytBtn.className = 'flex-1 flex items-center justify-center gap-2.5 py-3.5 px-4 rounded-xl font-bold text-sm transition-all border-2 border-red-500 bg-red-50 text-red-600 shadow-sm shadow-red-500/10';
+                fbBtn.className = 'flex-1 flex items-center justify-center gap-2.5 py-3.5 px-4 rounded-xl font-bold text-sm transition-all border-2 border-gray-200 bg-white text-gray-400 hover:border-blue-300 hover:text-blue-500 hover:bg-blue-50';
+                document.getElementById('urlInput').placeholder = 'วาง URL ของวิดีโอที่นี่ เช่น https://www.youtube.com/watch?v=...';
+            } else {
+                fbBtn.className = 'flex-1 flex items-center justify-center gap-2.5 py-3.5 px-4 rounded-xl font-bold text-sm transition-all border-2 border-blue-600 bg-blue-50 text-blue-600 shadow-sm shadow-blue-500/10';
+                ytBtn.className = 'flex-1 flex items-center justify-center gap-2.5 py-3.5 px-4 rounded-xl font-bold text-sm transition-all border-2 border-gray-200 bg-white text-gray-400 hover:border-red-300 hover:text-red-500 hover:bg-red-50';
+                document.getElementById('urlInput').placeholder = 'วาง URL ของวิดีโอที่นี่ เช่น https://www.facebook.com/watch/?v=...';
+            }
+        }
+
+        function selectResolution(resolution, btn) {
+            currentResolution = resolution;
+            const allBtns = document.querySelectorAll('#resolutionGrid .resolution-btn');
+
+            const colorMap = {
+                'maxresdefault': { border: 'border-purple-500', bg: 'bg-purple-50', text: 'text-purple-700', iconBg: 'bg-purple-500', shadow: 'shadow-purple-500/10' },
+                'sddefault': { border: 'border-blue-500', bg: 'bg-blue-50', text: 'text-blue-700', iconBg: 'bg-blue-500', shadow: 'shadow-blue-500/10' },
+                'hqdefault': { border: 'border-green-500', bg: 'bg-green-50', text: 'text-green-700', iconBg: 'bg-green-500', shadow: 'shadow-green-500/10' },
+                'default': { border: 'border-orange-500', bg: 'bg-orange-50', text: 'text-orange-700', iconBg: 'bg-orange-500', shadow: 'shadow-orange-500/10' },
+            };
+
+            allBtns.forEach(b => {
+                b.className = 'resolution-btn flex flex-col items-center gap-1.5 py-4 px-3 rounded-xl border-2 border-gray-200 bg-white text-gray-500 font-bold text-sm hover:border-gray-300';
+                b.querySelector('div').className = 'w-8 h-8 bg-gray-300 text-white rounded-lg flex items-center justify-center text-xs font-extrabold';
+                b.classList.remove('active');
+            });
+
+            const c = colorMap[resolution];
+            btn.className = `resolution-btn active flex flex-col items-center gap-1.5 py-4 px-3 rounded-xl border-2 ${c.border} ${c.bg} ${c.text} font-bold text-sm shadow-sm ${c.shadow}`;
+            btn.querySelector('div').className = `w-8 h-8 ${c.iconBg} text-white rounded-lg flex items-center justify-center text-xs font-extrabold`;
+
+            // Update result if already showing
+            if (currentVideoId && currentPlatform === 'youtube') {
+                updateYouTubeThumbnail();
+            }
+        }
+
+        function extractYouTubeId(url) {
+            let match;
+            // Standard watch URL
+            match = url.match(/(?:youtube\.com\/watch\?.*v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/v\/)([a-zA-Z0-9_-]{11})/);
+            if (match) return match[1];
+            return null;
+        }
+
+        function extractFacebookVideoId(url) {
+            let match;
+            // facebook.com/watch/?v=ID
+            match = url.match(/facebook\.com\/watch\/?\?v=(\d+)/);
+            if (match) return match[1];
+            // facebook.com/reel/ID
+            match = url.match(/facebook\.com\/reel\/(\d+)/);
+            if (match) return match[1];
+            // facebook.com/.../videos/ID
+            match = url.match(/facebook\.com\/.*\/videos\/(\d+)/);
+            if (match) return match[1];
+            // fb.watch/ID
+            match = url.match(/fb\.watch\/([a-zA-Z0-9_-]+)/);
+            if (match) return match[1];
+            // facebook.com/video.php?v=ID
+            match = url.match(/facebook\.com\/video\.php\?v=(\d+)/);
+            if (match) return match[1];
+            // Generic numeric ID at end
+            match = url.match(/facebook\.com\/.*\/(\d{10,})/);
+            if (match) return match[1];
+            return null;
+        }
+
+        function updateYouTubeThumbnail() {
+            const res = resolutionMap[currentResolution];
+            currentThumbnailUrl = `https://img.youtube.com/vi/${currentVideoId}/${currentResolution}.jpg`;
+
+            document.getElementById('thumbnailPreview').src = currentThumbnailUrl;
+            document.getElementById('viewFullBtn').href = currentThumbnailUrl;
+            document.getElementById('resolutionLabel').textContent = `ความละเอียด: ${res.size} (${res.label})`;
+        }
+
+        async function fetchThumbnail() {
+            const url = document.getElementById('urlInput').value.trim();
+            if (!url) {
+                Swal.fire({ icon: 'warning', title: 'กรุณากรอก URL', text: 'วาง URL ของวิดีโอจาก YouTube หรือ Facebook' });
+                return;
+            }
+
+            if (!(await App.Usage.use('thumbnail'))) return;
+
+            const btn = document.getElementById('fetchBtn');
+            btn.disabled = true;
+            document.getElementById('fetchIcon').className = 'fas fa-spinner fa-spin';
+            document.getElementById('fetchLabel').textContent = 'กำลังดึงรูป...';
+
+            try {
+                if (currentPlatform === 'youtube') {
+                    const videoId = extractYouTubeId(url);
+                    if (!videoId) {
+                        Swal.fire({ icon: 'error', title: 'URL ไม่ถูกต้อง', text: 'กรุณาตรวจสอบ URL ของ YouTube ให้ถูกต้อง' });
+                        return;
+                    }
+
+                    currentVideoId = videoId;
+                    updateYouTubeThumbnail();
+
+                    // Test if maxres is available, fallback if needed
+                    if (currentResolution === 'maxresdefault') {
+                        const testImg = new Image();
+                        testImg.onload = function () {
+                            // If the image loads but is the default 120x90 placeholder
+                            if (this.width <= 120) {
+                                currentThumbnailUrl = `https://img.youtube.com/vi/${videoId}/sddefault.jpg`;
+                                document.getElementById('thumbnailPreview').src = currentThumbnailUrl;
+                                document.getElementById('viewFullBtn').href = currentThumbnailUrl;
+                                document.getElementById('resolutionLabel').textContent = 'ความละเอียด: 640×480 (Fallback จาก 1080p)';
+                            }
+                        };
+                        testImg.onerror = function () {
+                            currentThumbnailUrl = `https://img.youtube.com/vi/${videoId}/sddefault.jpg`;
+                            document.getElementById('thumbnailPreview').src = currentThumbnailUrl;
+                            document.getElementById('viewFullBtn').href = currentThumbnailUrl;
+                            document.getElementById('resolutionLabel').textContent = 'ความละเอียด: 640×480 (Fallback จาก 1080p)';
+                        };
+                        testImg.src = currentThumbnailUrl;
+                    }
+
+                    document.getElementById('videoTitle').textContent = `YouTube Video: ${videoId}`;
+                    document.getElementById('videoInfoArea').classList.remove('hidden');
+                    document.getElementById('resultArea').classList.remove('hidden');
+
+                    // Try fetching video title via noembed (free, no API key needed)
+                    try {
+                        const oembedRes = await fetch(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${videoId}`);
+                        const oembedData = await oembedRes.json();
+                        if (oembedData.title) {
+                            document.getElementById('videoTitle').textContent = oembedData.title;
+                        }
+                    } catch (e) { /* ignore */ }
+
+                } else if (currentPlatform === 'facebook') {
+                    const fbVideoId = extractFacebookVideoId(url);
+
+                    if (!fbVideoId) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'URL ไม่ถูกต้อง',
+                            html: `<p>กรุณาตรวจสอบ URL ของ Facebook ให้ถูกต้อง</p>
+                                   <p class="text-sm text-gray-500 mt-2">ตัวอย่าง: https://www.facebook.com/watch/?v=123456789</p>`
+                        });
+                        return;
+                    }
+
+                    currentVideoId = fbVideoId;
+
+                    // Facebook Graph API thumbnail URL (public)
+                    currentThumbnailUrl = `https://graph.facebook.com/${fbVideoId}/picture?type=large`;
+
+                    document.getElementById('thumbnailPreview').src = currentThumbnailUrl;
+                    document.getElementById('viewFullBtn').href = currentThumbnailUrl;
+
+                    const res = resolutionMap[currentResolution];
+                    document.getElementById('resolutionLabel').textContent = `Facebook Video Thumbnail`;
+
+                    document.getElementById('videoTitle').textContent = `Facebook Video: ${fbVideoId}`;
+                    document.getElementById('videoInfoArea').classList.remove('hidden');
+                    document.getElementById('resultArea').classList.remove('hidden');
+
+                    // Handle image load error for Facebook
+                    document.getElementById('thumbnailPreview').onerror = function () {
+                        this.onerror = null;
+                        Swal.fire({
+                            icon: 'info',
+                            title: 'ไม่สามารถดึงรูปได้',
+                            html: `<div class="text-left text-sm space-y-2">
+                                <p>วิดีโอจาก Facebook อาจไม่สามารถดึงรูป Thumbnail ได้ เนื่องจาก:</p>
+                                <ul class="list-disc pl-5 space-y-1 text-gray-600">
+                                    <li>วิดีโอถูกตั้งค่าเป็น <strong>ส่วนตัว</strong></li>
+                                    <li>URL อาจไม่ถูกต้อง</li>
+                                    <li>Facebook ไม่อนุญาตให้เข้าถึง</li>
+                                </ul>
+                                <p class="mt-2 text-xs text-gray-400">ลองใช้ URL ของวิดีโอสาธารณะ</p>
+                            </div>`,
+                        });
+                        document.getElementById('resultArea').classList.add('hidden');
+                    };
+                }
+
+                App.Logs.add('ดึง Thumbnail ' + currentPlatform, 0, 0, 'success', `ID: ${currentVideoId}`);
+
+            } catch (err) {
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message });
+            } finally {
+                btn.disabled = false;
+                document.getElementById('fetchIcon').className = 'fas fa-download';
+                document.getElementById('fetchLabel').textContent = 'ดึงรูป Thumbnail';
+            }
+        }
+
+        async function downloadThumbnail() {
+            if (!currentThumbnailUrl) return;
+
+            const platform = currentPlatform;
+            const videoId = currentVideoId;
+            const res = resolutionMap[currentResolution];
+
+            Swal.fire({
+                title: 'กำลังดาวน์โหลด...',
+                allowOutsideClick: false,
+                didOpen: () => { Swal.showLoading(); }
+            });
+
+            try {
+                // Try direct fetch first
+                const response = await fetch(currentThumbnailUrl);
+                const blob = await response.blob();
+
+                const filename = `${platform}_thumbnail_${videoId}_${res.label}.jpg`;
+                const blobUrl = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(blobUrl);
+                document.body.removeChild(a);
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'ดาวน์โหลดสำเร็จ!',
+                    text: filename,
+                    timer: 2500,
+                    showConfirmButton: false,
+                    timerProgressBar: true
+                });
+
+                // Track file
+                await App.FileTracker.trackAndMarkDownloaded({
+                    tool: 'thumbnail',
+                    originalFilename: filename,
+                    fileSize: blob.size,
+                    outputFilename: filename,
+                    outputSize: blob.size,
+                });
+
+            } catch (err) {
+                // Fallback: open in new tab
+                Swal.fire({
+                    icon: 'info',
+                    title: 'เปิดรูปในแท็บใหม่',
+                    html: '<p>ไม่สามารถดาวน์โหลดได้โดยตรง กรุณาคลิกขวาที่รูปแล้วเลือก "บันทึกรูปภาพ"</p>',
+                    confirmButtonText: 'เปิดรูป',
+                    confirmButtonColor: '#8b5cf6',
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        window.open(currentThumbnailUrl, '_blank');
+                    }
+                });
+            }
+        }
+
+        function clearUrl() {
+            document.getElementById('urlInput').value = '';
+            document.getElementById('clearBtn').classList.add('hidden');
+            document.getElementById('resultArea').classList.add('hidden');
+        }
+
+        function resetForm() {
+            document.getElementById('urlInput').value = '';
+            document.getElementById('clearBtn').classList.add('hidden');
+            document.getElementById('resultArea').classList.add('hidden');
+            document.getElementById('videoInfoArea').classList.add('hidden');
+            currentThumbnailUrl = '';
+            currentVideoId = '';
+        }
+
+        // Show/hide clear button
+        document.getElementById('urlInput').addEventListener('input', function () {
+            document.getElementById('clearBtn').classList.toggle('hidden', !this.value);
+        });
+
+        // Auto-detect platform from pasted URL
+        document.getElementById('urlInput').addEventListener('paste', function (e) {
+            setTimeout(() => {
+                const val = this.value.trim();
+                if (val.includes('youtube.com') || val.includes('youtu.be')) {
+                    selectPlatform('youtube');
+                } else if (val.includes('facebook.com') || val.includes('fb.watch')) {
+                    selectPlatform('facebook');
+                }
+                document.getElementById('clearBtn').classList.toggle('hidden', !val);
+            }, 100);
+        });
+
+        // Enter key to fetch
+        document.getElementById('urlInput').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                fetchThumbnail();
+            }
+        });
+    </script>
+</body>
+
+</html>

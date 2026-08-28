@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Downloader - ดาวน์โหลดวิดีโอและเสียงคุณภาพสูง</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="../img/favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="../img/apple-touch-icon.png">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- SweetAlert2 -->
+    <link href="https://cdn.jsdelivr.net/npm/@sweetalert2/theme-dark@4/dark.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.js"></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="assets/css/style.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Kanit', 'sans-serif'],
+                    },
+                    colors: {
+                        youtube: '#FF0000',
+                        dark: '#0F0F0F',
+                        card: '#1E1E1E',
+                        accent: '#3EA6FF'
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-dark text-white min-h-screen flex flex-col font-sans">
+
+    <!-- Navbar -->
+    <nav class="bg-card shadow-lg border-b border-gray-800 sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <i class="fa-brands fa-youtube text-youtube text-3xl animate-pulse-slow"></i>
+                <h1 class="text-xl md:text-2xl font-bold tracking-wide">
+                    YT<span class="text-youtube">Downloader</span>
+                </h1>
+            </div>
+            <div class="flex items-center gap-4">
+                <!-- User Profile (Hidden by default) -->
+                <div id="userProfile" class="hidden flex items-center gap-3 bg-gray-800/50 rounded-full pr-4 pl-1 py-1 border border-gray-700">
+                    <img id="userAvatar" src="" alt="Avatar" class="w-8 h-8 rounded-full object-cover bg-gray-600">
+                    <span id="userName" class="text-sm font-medium text-gray-200">User</span>
+                </div>
+                
+                <a href="https://github.com/yt-dlp/yt-dlp" target="_blank" class="text-gray-400 hover:text-white transition duration-300">
+                    <i class="fa-brands fa-github text-2xl"></i>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-4 py-10 md:py-16 max-w-4xl">
+        
+        <!-- Hero Section -->
+        <div class="text-center mb-12 animate-fade-in-down">
+            <h2 class="text-3xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-red-500 via-pink-500 to-purple-500 text-transparent bg-clip-text">
+                ดาวน์โหลดวิดีโอ & เสียงจาก YouTube
+            </h2>
+            <p class="text-gray-400 text-lg">
+                รองรับคุณภาพสูงสุด 4K และ Audio MP3/M4A ใช้งานง่าย รวดเร็ว ปลอดภัย
+            </p>
+        </div>
+
+        <!-- Download Form Card -->
+        <div class="bg-card rounded-2xl shadow-2xl p-6 md:p-10 border border-gray-800 transition-all hover:border-gray-700 relative overflow-hidden group">
+            
+            <!-- Glow Effect -->
+            <div class="absolute -top-20 -right-20 w-40 h-40 bg-purple-600 rounded-full blur-[100px] opacity-20 group-hover:opacity-30 transition duration-700"></div>
+            <div class="absolute -bottom-20 -left-20 w-40 h-40 bg-red-600 rounded-full blur-[100px] opacity-20 group-hover:opacity-30 transition duration-700"></div>
+
+            <form id="downloadForm" class="relative z-10 space-y-6">
+                <!-- URL Input -->
+                <div class="space-y-2">
+                    <label for="url" class="block text-sm font-medium text-gray-300">
+                        <i class="fa-solid fa-link mr-2 text-accent"></i>ลิงก์วิดีโอ (YouTube URL)
+                    </label>
+                    <div class="relative">
+                        <input type="url" id="url" name="url" placeholder="https://www.youtube.com/watch?v=..." 
+                            class="w-full bg-dark border border-gray-700 rounded-xl px-5 py-4 pl-12 focus:ring-2 focus:ring-accent focus:border-transparent outline-none transition duration-300 shadow-inner text-white placeholder-gray-600"
+                            required>
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i class="fa-brands fa-youtube text-gray-500 text-lg"></i>
+                        </div>
+                        <button type="button" id="pasteBtn" class="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-500 hover:text-white transition cursor-pointer" title="วางลิงก์">
+                            <i class="fa-solid fa-paste"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Format Selection -->
+                    <div class="space-y-2">
+                        <label class="block text-sm font-medium text-gray-300">
+                            <i class="fa-solid fa-file-audio mr-2 text-green-400"></i>รูปแบบไฟล์ (Format)
+                        </label>
+                        <div class="grid grid-cols-2 gap-3 p-1 bg-dark rounded-xl border border-gray-700">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="format" value="video" class="peer sr-only" checked>
+                                <div class="text-center py-3 rounded-lg text-gray-400 peer-checked:bg-card peer-checked:text-white peer-checked:shadow-md transition duration-300 border border-transparent peer-checked:border-gray-600">
+                                    <i class="fa-solid fa-video mr-1"></i> Video (MP4)
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="format" value="audio" class="peer sr-only">
+                                <div class="text-center py-3 rounded-lg text-gray-400 peer-checked:bg-card peer-checked:text-white peer-checked:shadow-md transition duration-300 border border-transparent peer-checked:border-gray-600">
+                                    <i class="fa-solid fa-music mr-1"></i> Audio (MP3)
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Quality Selection -->
+                    <div class="space-y-2" id="qualityContainer">
+                        <label class="block text-sm font-medium text-gray-300">
+                            <i class="fa-solid fa-sliders mr-2 text-yellow-400"></i>คุณภาพ (Quality)
+                        </label>
+                        <select id="quality" name="quality" class="w-full bg-dark border border-gray-700 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-accent focus:border-transparent outline-none transition duration-300 appearance-none cursor-pointer text-white">
+                            <optgroup label="Video Quality">
+                                <option value="bestvideo+bestaudio/best">Best Available (สูงสุด)</option>
+                                <option value="1080">1080p Full HD</option>
+                                <option value="720">720p HD</option>
+                                <option value="480">480p</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" id="submitBtn" class="w-full bg-gradient-to-r from-red-600 to-red-800 hover:from-red-500 hover:to-red-700 text-white font-bold py-4 rounded-xl shadow-lg transform active:scale-[0.98] transition-all duration-300 flex items-center justify-center gap-2 group">
+                    <span class="group-hover:animate-pulse">ดาวน์โหลดทันที</span>
+                    <i class="fa-solid fa-download group-hover:translate-y-1 transition-transform"></i>
+                </button>
+            </form>
+        </div>
+
+
+        <!-- Download History Section (Hidden by default) -->
+        <div id="historySection" class="hidden mt-12 animate-fade-in-up">
+            <h3 class="text-2xl font-bold mb-6 flex items-center gap-2">
+                <i class="fa-solid fa-clock-rotate-left text-accent"></i> ประวัติการดาวน์โหลด
+            </h3>
+            <div class="bg-card rounded-2xl shadow-xl border border-gray-800 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-800/50 text-gray-400 text-sm uppercase tracking-wider border-b border-gray-700">
+                                <th class="p-4">ชื่อไฟล์ / วิดีโอ</th>
+                                <th class="p-4">รายละเอียด</th>
+                                <th class="p-4">เวลา</th>
+                                <th class="p-4 text-center">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody" class="divide-y divide-gray-800 text-sm">
+                            <!-- JS will populate rows here -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="historyEmpty" class="hidden p-8 text-center text-gray-500">
+                    <i class="fa-solid fa-history text-4xl mb-3 opacity-30"></i>
+                    <p>ยังไม่มีประวัติการดาวน์โหลด</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-16 text-center">
+            <div class="p-6 rounded-xl bg-card border border-gray-800 hover:border-accent/50 transition duration-300 group">
+                <div class="w-16 h-16 mx-auto bg-gray-800 rounded-full flex items-center justify-center mb-4 group-hover:bg-accent/20 transition">
+                    <i class="fa-solid fa-bolt text-2xl text-accent"></i>
+                </div>
+                <h3 class="font-bold text-lg mb-2">รวดเร็วทันใจ</h3>
+                <p class="text-sm text-gray-400">ประมวลผลด้วย yt-dlp ประสิทธิภาพสูง ไม่จำกัดความเร็ว</p>
+            </div>
+            <div class="p-6 rounded-xl bg-card border border-gray-800 hover:border-green-500/50 transition duration-300 group">
+                <div class="w-16 h-16 mx-auto bg-gray-800 rounded-full flex items-center justify-center mb-4 group-hover:bg-green-500/20 transition">
+                    <i class="fa-solid fa-shield-halved text-2xl text-green-500"></i>
+                </div>
+                <h3 class="font-bold text-lg mb-2">ปลอดภัย 100%</h3>
+                <p class="text-sm text-gray-400">ไม่มีโฆษณากวนใจ ไม่เก็บข้อมูลส่วนตัวของผู้ใช้งาน</p>
+            </div>
+            <div class="p-6 rounded-xl bg-card border border-gray-800 hover:border-purple-500/50 transition duration-300 group">
+                <div class="w-16 h-16 mx-auto bg-gray-800 rounded-full flex items-center justify-center mb-4 group-hover:bg-purple-500/20 transition">
+                    <i class="fa-solid fa-wand-magic-sparkles text-2xl text-purple-500"></i>
+                </div>
+                <h3 class="font-bold text-lg mb-2">คุณภาพสูง</h3>
+                <p class="text-sm text-gray-400">รองรับไฟล์เสียง MP3 320kbps และวิดีโอระดับ 4K</p>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-card border-t border-gray-800 py-6 mt-10">
+        <div class="container mx-auto px-4 text-center text-gray-500 text-sm">
+            <p>&copy; 2026 YTDownloader Project. Powered by <a href="https://github.com/yt-dlp/yt-dlp" class="text-accent hover:underline">yt-dlp</a> & <a href="https://ffmpeg.org/" class="text-accent hover:underline">FFmpeg</a>.</p>
+        </div>
+    </footer>
+
+    <!-- App Scripts -->
+    <script src="assets/js/app.js"></script>
+</body>
+</html>

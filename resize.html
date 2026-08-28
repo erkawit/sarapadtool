@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ย่อ/ปรับขนาดรูปภาพ | SarapadTool</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Noto Sans Thai"', 'sans-serif'] } } } }</script>
+    <style>
+        body {
+            font-family: 'Noto Sans Thai', sans-serif
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(15px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .animate-fade-in-up {
+            animation: fadeInUp .4s ease-out both
+        }
+
+        /* Full-width on desktop */
+        @media (min-width: 768px) {
+            .tool-container {
+                max-width: 100% !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+    <div id="navbar"></div>
+    <main class="flex-grow">
+        <div class="tool-container max-w-5xl mx-auto px-4 py-8">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="bg-gradient-to-r from-orange-500 to-amber-600 p-6 text-white">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                            <i class="fas fa-expand-arrows-alt text-2xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-2xl font-bold">ย่อ / ปรับขนาดรูปภาพ</h1>
+                            <p class="text-orange-100 text-sm">ปรับขนาดลดไฟล์ภาพโดยไม่เสียคุณภาพ (รองรับ JPG, PNG, WebP)
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-8">
+                    <!-- Upload -->
+                    <div id="uploadArea"
+                        class="border-2 border-dashed border-gray-300 rounded-2xl p-10 text-center hover:bg-orange-50 hover:border-orange-300 transition cursor-pointer relative group">
+                        <input type="file" id="imageInput" accept="image/*"
+                            class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                        <div class="pointer-events-none space-y-4">
+                            <div
+                                class="w-20 h-20 bg-orange-100 text-orange-500 rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform shadow-sm">
+                                <i class="fas fa-image text-4xl"></i>
+                            </div>
+                            <p class="text-xl font-bold text-gray-700" id="uploadLabel">เลือกรูปภาพที่ต้องการปรับขนาด
+                            </p>
+                            <p class="text-gray-500" id="uploadSub">ลากไฟล์มาวาง หรือคลิกเพื่อเลือก — รองรับ JPG, PNG,
+                                WebP</p>
+                        </div>
+                    </div>
+
+                    <!-- Preview + Options -->
+                    <div id="optionsArea" class="hidden mt-8 animate-fade-in-up">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <!-- Preview -->
+                            <div>
+                                <h3 class="text-sm font-semibold text-gray-700 mb-3">ตัวอย่างรูปภาพต้นฉบับ</h3>
+                                <div
+                                    class="bg-gray-100 rounded-xl p-4 flex items-center justify-center min-h-[250px] border border-gray-200">
+                                    <img id="previewImg" class="max-w-full max-h-[300px] rounded-lg shadow-md">
+                                </div>
+                                <div class="mt-3 flex justify-between text-xs text-gray-500">
+                                    <span id="infoOriginal">ขนาด: -</span>
+                                    <span id="infoSize">ไฟล์: -</span>
+                                </div>
+                            </div>
+
+                            <!-- Controls -->
+                            <div class="space-y-5">
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-1.5">โหมดปรับขนาด</label>
+                                    <select id="resizeMode"
+                                        class="w-full rounded-xl border-gray-200 shadow-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 p-3 text-sm bg-gray-50 focus:bg-white"
+                                        onchange="toggleMode()">
+                                        <option value="percent">ลดตามเปอร์เซนต์ (%)</option>
+                                        <option value="pixel">กำหนดขนาด (px)</option>
+                                    </select>
+                                </div>
+
+                                <div id="modePercent">
+                                    <label class="block text-sm font-semibold text-gray-700 mb-1.5">ขนาดที่ต้องการ:
+                                        <span id="percentVal" class="text-orange-600">50%</span></label>
+                                    <input type="range" id="percentSlider" min="10" max="100" value="50"
+                                        class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-orange-500"
+                                        oninput="document.getElementById('percentVal').textContent=this.value+'%'">
+                                    <div class="flex justify-between text-xs text-gray-400 mt-1">
+                                        <span>10%</span><span>100%</span>
+                                    </div>
+                                </div>
+
+                                <div id="modePixel" class="hidden grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-semibold text-gray-700 mb-1.5">ความกว้าง
+                                            (px)</label>
+                                        <input type="number" id="pixelW" placeholder="Auto"
+                                            class="w-full rounded-xl border-gray-200 shadow-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 p-3 text-sm bg-gray-50">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-semibold text-gray-700 mb-1.5">ความสูง
+                                            (px)</label>
+                                        <input type="number" id="pixelH" placeholder="Auto"
+                                            class="w-full rounded-xl border-gray-200 shadow-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 p-3 text-sm bg-gray-50">
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-1.5">คุณภาพ: <span
+                                            id="qualVal" class="text-orange-600">85%</span></label>
+                                    <input type="range" id="qualSlider" min="10" max="100" value="85"
+                                        class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-orange-500"
+                                        oninput="document.getElementById('qualVal').textContent=this.value+'%'">
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-1.5">รูปแบบไฟล์</label>
+                                    <select id="outputFormat"
+                                        class="w-full rounded-xl border-gray-200 shadow-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 p-3 text-sm bg-gray-50 focus:bg-white">
+                                        <option value="jpeg">JPEG (.jpg)</option>
+                                        <option value="png">PNG (.png)</option>
+                                        <option value="webp">WebP (.webp)</option>
+                                    </select>
+                                </div>
+
+                                <button onclick="resizeImage()"
+                                    class="w-full bg-gradient-to-r from-orange-500 to-amber-600 text-white font-bold py-3.5 px-4 rounded-xl hover:from-orange-600 hover:to-amber-700 transition-all shadow-lg shadow-orange-500/30 flex items-center justify-center gap-2">
+                                    <i class="fas fa-hammer"></i> เริ่มปรับขนาด
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Result -->
+                    <div id="resultArea" class="hidden mt-8 animate-fade-in-up">
+                        <div
+                            class="bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl border border-green-200 p-6 text-center">
+                            <div
+                                class="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i class="fas fa-check text-2xl text-green-600"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-green-800 mb-1">ปรับขนาดเรียบร้อย!</h3>
+                            <p class="text-sm text-green-600 mb-4" id="resultInfo">-</p>
+                            <div class="bg-white rounded-xl p-4 inline-block shadow-md border border-green-100 mb-4">
+                                <img id="resultImg" class="max-w-full max-h-[300px] rounded-lg">
+                            </div>
+                            <br>
+                            <button onclick="downloadResult()"
+                                class="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold py-3 px-8 rounded-full hover:from-green-600 hover:to-emerald-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1 inline-flex items-center gap-2">
+                                <i class="fas fa-download"></i> ดาวน์โหลดรูปภาพ
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    <div id="footer"></div>
+
+    <script src="js/app.js?v=2"></script>
+    <script>
+        App.renderNavbar('navbar');
+        App.renderFooter('footer');
+
+        let originalImage = null;
+        let resultDataUrl = '';
+
+        document.getElementById('imageInput').addEventListener('change', function (e) {
+            if (!e.target.files.length) return;
+            const file = e.target.files[0];
+            document.getElementById('uploadLabel').textContent = file.name;
+            document.getElementById('uploadSub').textContent = App.formatBytes(file.size);
+            document.getElementById('uploadArea').classList.add('bg-orange-50', 'border-orange-300');
+            document.getElementById('infoSize').textContent = 'ไฟล์: ' + App.formatBytes(file.size);
+
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                const img = new Image();
+                img.onload = function () {
+                    originalImage = img;
+                    document.getElementById('previewImg').src = ev.target.result;
+                    document.getElementById('infoOriginal').textContent = `ขนาด: ${img.width} x ${img.height} px`;
+                    document.getElementById('optionsArea').classList.remove('hidden');
+                    document.getElementById('resultArea').classList.add('hidden');
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        function toggleMode() {
+            const mode = document.getElementById('resizeMode').value;
+            document.getElementById('modePercent').classList.toggle('hidden', mode !== 'percent');
+            document.getElementById('modePixel').classList.toggle('hidden', mode !== 'pixel');
+        }
+
+        async function resizeImage() {
+            if (!originalImage) { Swal.fire({ icon: 'warning', title: 'กรุณาเลือกรูปภาพ' }); return; }
+
+            // Check usage limit
+            if (!(await App.Usage.use('resize'))) return;
+
+            let newW, newH;
+            const mode = document.getElementById('resizeMode').value;
+
+            if (mode === 'percent') {
+                const pct = parseInt(document.getElementById('percentSlider').value) / 100;
+                newW = Math.round(originalImage.width * pct);
+                newH = Math.round(originalImage.height * pct);
+            } else {
+                const pw = parseInt(document.getElementById('pixelW').value) || 0;
+                const ph = parseInt(document.getElementById('pixelH').value) || 0;
+                if (pw > 0 && ph > 0) { newW = pw; newH = ph; }
+                else if (pw > 0) { newW = pw; newH = Math.round(originalImage.height * (pw / originalImage.width)); }
+                else if (ph > 0) { newH = ph; newW = Math.round(originalImage.width * (ph / originalImage.height)); }
+                else { newW = Math.round(originalImage.width / 2); newH = Math.round(originalImage.height / 2); }
+            }
+
+            const quality = parseInt(document.getElementById('qualSlider').value) / 100;
+            const format = document.getElementById('outputFormat').value;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = newW;
+            canvas.height = newH;
+            const ctx = canvas.getContext('2d');
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(originalImage, 0, 0, newW, newH);
+
+            resultDataUrl = canvas.toDataURL('image/' + format, quality);
+
+            document.getElementById('resultImg').src = resultDataUrl;
+            const origSize = document.getElementById('imageInput').files[0].size;
+            // Estimate new size from base64
+            const newSize = Math.round(resultDataUrl.length * 0.75);
+            const reduction = ((1 - (newSize / origSize)) * 100).toFixed(1);
+            document.getElementById('resultInfo').textContent = `${originalImage.width}x${originalImage.height} → ${newW}x${newH} | ${App.formatBytes(origSize)} → ${App.formatBytes(newSize)} (ลดลง ${reduction}%)`;
+            document.getElementById('resultArea').classList.remove('hidden');
+
+            App.Logs.add('ย่อขนาดรูปภาพ', origSize, newSize, 'success', `${newW}x${newH}`);
+        }
+
+        async function downloadResult() {
+            if (!resultDataUrl) return;
+            const format = document.getElementById('outputFormat').value;
+            const ext = format === 'jpeg' ? 'jpg' : format;
+            const fn = 'resized.' + ext;
+
+            // Trigger DL
+            const a = document.createElement('a');
+            a.href = resultDataUrl;
+            a.download = fn;
+            a.click();
+
+            // Track & Upload
+            const res = await fetch(resultDataUrl);
+            const blob = await res.blob();
+            await App.FileTracker.trackClientFile('resize', blob, fn);
+        }
+
+        // Init History
+        App.History.init('resize');
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>สร้าง QR Code | SarapadTool</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Noto Sans Thai"', 'sans-serif'] } } } }</script>
+    <style>
+        body {
+            font-family: 'Noto Sans Thai', sans-serif
+        }
+
+        /* Full-width on desktop */
+        @media (min-width: 768px) {
+            .tool-container {
+                max-width: 100% !important;
+            }
+        }
+    </style>
+    <!-- QR Code Library -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+
+    <div id="navbar"></div>
+
+    <main class="flex-grow">
+        <div class="tool-container max-w-5xl mx-auto px-4 py-8">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <!-- Header -->
+                <div class="bg-gradient-to-r from-blue-600 to-indigo-600 p-6 text-white">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                            <i class="fas fa-qrcode text-2xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-2xl font-bold">สร้าง QR Code ฟรี</h1>
+                            <p class="text-blue-100 text-sm">รองรับข้อความ, URL, WiFi และนามบัตร</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-6 md:p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Form -->
+                    <div class="space-y-6">
+                        <!-- Type selector -->
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">ประเภทข้อมูล</label>
+                            <div class="grid grid-cols-4 gap-2">
+                                <button onclick="setType('text')" data-type="text"
+                                    class="type-btn active-type px-3 py-2.5 rounded-xl text-sm font-semibold transition-all text-center border-2"><i
+                                        class="fas fa-font block mb-1 text-lg"></i>ข้อความ</button>
+                                <button onclick="setType('url')" data-type="url"
+                                    class="type-btn px-3 py-2.5 rounded-xl text-sm font-semibold transition-all text-center border-2"><i
+                                        class="fas fa-globe block mb-1 text-lg"></i>URL</button>
+                                <button onclick="setType('wifi')" data-type="wifi"
+                                    class="type-btn px-3 py-2.5 rounded-xl text-sm font-semibold transition-all text-center border-2"><i
+                                        class="fas fa-wifi block mb-1 text-lg"></i>WiFi</button>
+                                <button onclick="setType('contact')" data-type="contact"
+                                    class="type-btn px-3 py-2.5 rounded-xl text-sm font-semibold transition-all text-center border-2"><i
+                                        class="fas fa-id-card block mb-1 text-lg"></i>นามบัตร</button>
+                            </div>
+                        </div>
+
+                        <!-- Text / URL -->
+                        <div id="form-text">
+                            <label class="block text-sm font-semibold text-gray-700 mb-1.5"
+                                id="textLabel">ข้อความ</label>
+                            <textarea id="dataText" rows="4"
+                                class="w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition text-sm bg-gray-50 focus:bg-white p-3"
+                                placeholder="พิมพ์ข้อความหรือวาง URL ที่นี่..."></textarea>
+                        </div>
+
+                        <!-- WiFi -->
+                        <div id="form-wifi" class="hidden space-y-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1.5">ชื่อเครือข่าย
+                                    (SSID)</label>
+                                <input type="text" id="wifiSsid"
+                                    class="w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition text-sm bg-gray-50 focus:bg-white p-3"
+                                    placeholder="ชื่อ WiFi">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1.5">รหัสผ่าน</label>
+                                <input type="text" id="wifiPass"
+                                    class="w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition text-sm bg-gray-50 focus:bg-white p-3"
+                                    placeholder="รหัสผ่าน WiFi">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1.5">ประเภท</label>
+                                <select id="wifiType"
+                                    class="w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition text-sm bg-gray-50 focus:bg-white p-3">
+                                    <option value="WPA">WPA/WPA2</option>
+                                    <option value="WEP">WEP</option>
+                                    <option value="nopass">ไม่มีรหัสผ่าน</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Contact -->
+                        <div id="form-contact" class="hidden space-y-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1.5">ชื่อ-นามสกุล</label>
+                                <input type="text" id="contactName"
+                                    class="w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition text-sm bg-gray-50 focus:bg-white p-3"
+                                    placeholder="ชื่อ นามสกุล">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1.5">เบอร์โทร</label>
+                                <input type="tel" id="contactPhone"
+                                    class="w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition text-sm bg-gray-50 focus:bg-white p-3"
+                                    placeholder="08x-xxx-xxxx">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1.5">อีเมล</label>
+                                <input type="email" id="contactEmail"
+                                    class="w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition text-sm bg-gray-50 focus:bg-white p-3"
+                                    placeholder="email@example.com">
+                            </div>
+                        </div>
+
+                        <!-- Size options -->
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1.5">ขนาด QR Code</label>
+                            <select id="qrSize"
+                                class="w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition text-sm bg-gray-50 focus:bg-white p-3">
+                                <option value="200">200 x 200 px</option>
+                                <option value="300" selected>300 x 300 px</option>
+                                <option value="500">500 x 500 px</option>
+                                <option value="800">800 x 800 px</option>
+                            </select>
+                        </div>
+
+                        <button onclick="generateQR()"
+                            class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold py-3.5 px-4 rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all shadow-lg shadow-blue-500/30 flex items-center justify-center gap-2">
+                            <i class="fas fa-magic"></i> สร้าง QR Code
+                        </button>
+                    </div>
+
+                    <!-- Result -->
+                    <div class="flex flex-col items-center justify-center bg-gray-50 rounded-xl border-2 border-dashed border-gray-200 p-6 min-h-[350px]"
+                        id="resultArea">
+                        <div id="qrPlaceholder" class="text-center">
+                            <i class="fas fa-qrcode text-6xl text-gray-200 mb-4"></i>
+                            <p class="text-sm text-gray-400">กรอกข้อมูลทางซ้ายมือ<br>เพื่อแสดงตัวอย่าง QR Code ที่นี่
+                            </p>
+                        </div>
+                        <div id="qrResult" class="hidden text-center">
+                            <div class="bg-white p-5 rounded-2xl shadow-lg border border-gray-100 mb-5 inline-block">
+                                <div id="qrCanvas"></div>
+                            </div>
+                            <button onclick="downloadQR()"
+                                class="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold py-2.5 px-6 rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all shadow-md flex items-center gap-2 mx-auto">
+                                <i class="fas fa-download"></i> ดาวน์โหลด PNG
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer"></div>
+
+    <script src="js/app.js?v=2"></script>
+    <script>
+        App.renderNavbar('navbar');
+        App.renderFooter('footer');
+
+        let currentType = 'text';
+        let qrInstance = null;
+
+        function setType(type) {
+            currentType = type;
+            document.querySelectorAll('.type-btn').forEach(b => {
+                b.classList.remove('active-type', 'border-blue-500', 'bg-blue-50', 'text-blue-700');
+                b.classList.add('border-gray-200', 'text-gray-600', 'bg-white', 'hover:bg-gray-50');
+            });
+            const active = document.querySelector(`[data-type="${type}"]`);
+            active.classList.add('active-type', 'border-blue-500', 'bg-blue-50', 'text-blue-700');
+            active.classList.remove('border-gray-200', 'text-gray-600', 'bg-white', 'hover:bg-gray-50');
+
+            document.getElementById('form-text').classList.toggle('hidden', type === 'wifi' || type === 'contact');
+            document.getElementById('form-wifi').classList.toggle('hidden', type !== 'wifi');
+            document.getElementById('form-contact').classList.toggle('hidden', type !== 'contact');
+
+            if (type === 'url') {
+                document.getElementById('textLabel').textContent = 'URL';
+                document.getElementById('dataText').placeholder = 'https://example.com';
+            } else {
+                document.getElementById('textLabel').textContent = 'ข้อความ';
+                document.getElementById('dataText').placeholder = 'พิมพ์ข้อความหรือวาง URL ที่นี่...';
+            }
+        }
+        // Init active style
+        setType('text');
+
+        function getData() {
+            if (currentType === 'text' || currentType === 'url') {
+                return document.getElementById('dataText').value.trim();
+            } else if (currentType === 'wifi') {
+                const ssid = document.getElementById('wifiSsid').value.trim();
+                const pass = document.getElementById('wifiPass').value;
+                const type = document.getElementById('wifiType').value;
+                if (!ssid) return '';
+                return `WIFI:S:${ssid};T:${type};P:${pass};;`;
+            } else if (currentType === 'contact') {
+                const name = document.getElementById('contactName').value.trim();
+                const phone = document.getElementById('contactPhone').value.trim();
+                const email = document.getElementById('contactEmail').value.trim();
+                if (!name && !phone) return '';
+                return `MECARD:N:${name};TEL:${phone};EMAIL:${email};;`;
+            }
+            return '';
+        }
+
+        async function generateQR() {
+            const data = getData();
+            if (!data) {
+                Swal.fire({ icon: 'warning', title: 'กรุณากรอกข้อมูล', text: 'ใส่ข้อมูลที่ต้องการสร้าง QR Code' });
+                return;
+            }
+
+            // Check usage limit
+            if (!(await App.Usage.use('qrcode'))) return;
+
+            const size = parseInt(document.getElementById('qrSize').value);
+            const container = document.getElementById('qrCanvas');
+            container.innerHTML = '';
+
+            qrInstance = new QRCode(container, {
+                text: data,
+                width: size,
+                height: size,
+                colorDark: '#1e293b',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+
+            document.getElementById('qrPlaceholder').classList.add('hidden');
+            document.getElementById('qrResult').classList.remove('hidden');
+
+            App.Logs.add('สร้าง QR Code (' + currentType + ')', data.length, 0, 'success');
+        }
+
+        async function downloadQR() {
+            let dataUrl = '';
+            const canvas = document.querySelector('#qrCanvas canvas');
+            if (canvas) {
+                dataUrl = canvas.toDataURL('image/png');
+            } else {
+                const img = document.querySelector('#qrCanvas img');
+                if (img) dataUrl = img.src;
+            }
+
+            if (!dataUrl) return;
+
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = 'qrcode.png';
+            a.click();
+
+            // Track History
+            try {
+                const res = await fetch(dataUrl);
+                const blob = await res.blob();
+                await App.FileTracker.trackClientFile('qrcode', blob, 'qrcode.png');
+            } catch (e) {
+                console.error("Tracking Error", e);
+            }
+        }
+    </script>
+    <script>
+        // Init History
+        App.History.init('qrcode');
+    </script>
+</body>
+
+</html>

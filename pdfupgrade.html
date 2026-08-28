@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>อัพเดทมาตรฐาน PDF | SarapadTool</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Noto Sans Thai"', 'sans-serif'] } } } }</script>
+    <style>
+        body { font-family: 'Noto Sans Thai', sans-serif }
+        @keyframes fadeInUp { from { opacity:0; transform:translateY(15px) } to { opacity:1; transform:translateY(0) } }
+        .animate-fade-in-up { animation: fadeInUp .4s ease-out both }
+        @media (min-width:768px) { .tool-container { max-width:100%!important } }
+        .version-card { transition: all .2s; cursor: pointer; }
+        .version-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,.08); }
+        .version-card.active {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white; border-color: transparent;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+        }
+        .version-card.active .vc-subtitle { color: rgba(255,255,255,.8); }
+        .version-card.active .vc-badge { background: rgba(255,255,255,.2); color: white; }
+        .timeline-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #d1d5db; background: white; flex-shrink: 0; z-index: 1; }
+        .timeline-dot.filled { background: #10b981; border-color: #10b981; }
+        .timeline-dot.current { background: #3b82f6; border-color: #3b82f6; box-shadow: 0 0 0 4px rgba(59,130,246,.2); }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+    <div id="navbar"></div>
+    <main class="flex-grow">
+        <div class="tool-container max-w-4xl mx-auto px-4 py-8">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+
+                <!-- Header -->
+                <div class="bg-gradient-to-r from-emerald-500 to-green-600 p-6 text-white">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                            <i class="fas fa-arrow-up-right-dots text-2xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-2xl font-bold">อัพเดทมาตรฐาน PDF</h1>
+                            <p class="text-emerald-100 text-sm">ปรับปรุงมาตรฐานไฟล์ PDF จากเวอร์ชันเก่าเป็นเวอร์ชันใหม่ — ประมวลผลในเบราว์เซอร์</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-8 space-y-6">
+
+                    <!-- Login Required -->
+                    <div id="loginRequired" class="hidden">
+                        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-8 text-center">
+                            <div class="w-20 h-20 bg-amber-100 text-amber-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm">
+                                <i class="fas fa-lock text-4xl"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-gray-800 mb-2">ต้องเข้าสู่ระบบก่อนใช้งาน</h3>
+                            <p class="text-gray-500 text-sm mb-6">เครื่องมือนี้สำหรับสมาชิกที่ลงทะเบียนเท่านั้น<br>กรุณาเข้าสู่ระบบหรือสมัครสมาชิกเพื่อใช้งาน</p>
+                            <a href="login" class="inline-flex items-center gap-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-bold py-3 px-8 rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all shadow-lg shadow-blue-500/30">
+                                <i class="fas fa-sign-in-alt"></i> เข้าสู่ระบบ / สมัครสมาชิก
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Tool Area -->
+                    <div id="toolArea" class="hidden space-y-6">
+
+                        <!-- Instructions -->
+                        <div class="bg-gradient-to-r from-emerald-50 to-green-50 border border-emerald-200 rounded-2xl p-5">
+                            <div class="flex items-start gap-3">
+                                <div class="w-8 h-8 bg-emerald-100 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
+                                    <i class="fas fa-info-circle text-emerald-600 text-sm"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-emerald-800 mb-2">วิธีใช้งาน — อัพเดทมาตรฐาน PDF</h3>
+                                    <ol class="text-sm text-emerald-700 space-y-1.5 list-decimal list-inside">
+                                        <li><strong>อัปโหลดไฟล์ PDF</strong> — ลากไฟล์มาวาง หรือคลิกเพื่อเลือกไฟล์</li>
+                                        <li><strong>ตรวจสอบเวอร์ชันปัจจุบัน</strong> — ระบบจะวิเคราะห์มาตรฐาน PDF ปัจจุบันของไฟล์</li>
+                                        <li><strong>เลือกมาตรฐานเป้าหมาย</strong> — เลือกเวอร์ชัน PDF ที่ต้องการอัพเดท (PDF 1.7 หรือ PDF 2.0)</li>
+                                        <li><strong>เลือกตัวเลือกเพิ่มเติม</strong> — ปรับปรุง Metadata, ลบรูปแบบเก่า, ปรับ Object Streams ฯลฯ</li>
+                                        <li><strong>กดปุ่ม "อัพเดทมาตรฐาน"</strong> — ระบบจะประมวลผลและปรับมาตรฐาน PDF</li>
+                                        <li><strong>ดาวน์โหลด</strong> — ดาวน์โหลด PDF มาตรฐานใหม่ที่รองรับโปรแกรมเปิดอ่านทุกตัวในปัจจุบัน</li>
+                                    </ol>
+                                    <div class="mt-3 bg-white/60 border border-emerald-100 rounded-lg p-3">
+                                        <p class="text-xs text-emerald-600"><i class="fas fa-lightbulb text-amber-500 mr-1"></i>
+                                            <strong>ใช้เมื่อไหร่?</strong> — เมื่อเปิดไฟล์ PDF แล้วแสดงผลผิดพลาด แสดงข้อความ "Unsupported PDF version"
+                                            หรือฟอนต์แตก ข้อมูลหาย ไม่สามารถพิมพ์ได้ หรือหน่วยงานกำหนดให้ใช้ PDF มาตรฐานใหม่
+                                        </p>
+                                    </div>
+                                    <div class="mt-2 bg-white/60 border border-emerald-100 rounded-lg p-3 space-y-1.5">
+                                        <p class="text-xs text-emerald-700 font-bold"><i class="fas fa-book mr-1"></i>ข้อมูลเวอร์ชัน PDF:</p>
+                                        <ul class="text-xs text-emerald-600 space-y-0.5 ml-4 list-disc">
+                                            <li><strong>PDF 1.0 – 1.3</strong> — มาตรฐานเก่ามาก (ปี 1993–2000) อาจมีปัญหาฟอนต์/สี</li>
+                                            <li><strong>PDF 1.4</strong> — รองรับ Transparency เป็นครั้งแรก (ปี 2001)</li>
+                                            <li><strong>PDF 1.5</strong> — เพิ่ม Object Streams, Cross-reference Streams (ปี 2003)</li>
+                                            <li><strong>PDF 1.6</strong> — เพิ่ม AES Encryption, OpenType ฟอนต์ (ปี 2004)</li>
+                                            <li><strong>PDF 1.7</strong> — มาตรฐาน ISO 32000-1 (ปี 2006) <span class="bg-emerald-100 text-emerald-700 px-1 rounded font-bold">แนะนำ</span></li>
+                                            <li><strong>PDF 2.0</strong> — มาตรฐานล่าสุด ISO 32000-2 (ปี 2017) รองรับทุกฟีเจอร์ใหม่</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Upload -->
+                        <div id="uploadArea"
+                            class="border-2 border-dashed border-gray-300 rounded-2xl p-10 text-center hover:bg-emerald-50 hover:border-emerald-300 transition cursor-pointer relative group">
+                            <input type="file" id="pdfInput" accept=".pdf"
+                                class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                            <div class="pointer-events-none space-y-3">
+                                <div class="w-20 h-20 bg-emerald-100 text-emerald-500 rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform shadow-sm">
+                                    <i class="fas fa-file-pdf text-4xl"></i>
+                                </div>
+                                <p class="text-xl font-bold text-gray-700" id="uploadLabel">ลากไฟล์ PDF มาวางที่นี่</p>
+                                <p class="text-gray-500 text-sm" id="uploadSub">หรือคลิกเพื่อเลือกไฟล์ PDF</p>
+                            </div>
+                        </div>
+
+                        <!-- Options -->
+                        <div id="optionsArea" class="hidden space-y-6 animate-fade-in-up">
+                            <!-- File info -->
+                            <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-4 flex items-center gap-3">
+                                <div class="w-10 h-10 bg-emerald-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                                    <i class="fas fa-file-pdf text-emerald-500"></i>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="font-semibold text-gray-800 truncate" id="fileNameDisplay">file.pdf</p>
+                                    <p class="text-sm text-gray-500" id="fileSizeDisplay">0 KB</p>
+                                </div>
+                                <div id="pageCountBadge" class="hidden bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-1 rounded-full">
+                                    <i class="fas fa-file-alt mr-1"></i><span id="pageCount">0</span> หน้า
+                                </div>
+                            </div>
+
+                            <!-- Current Version Detection -->
+                            <div id="versionInfoCard" class="bg-gray-50 border border-gray-200 rounded-2xl p-5">
+                                <h4 class="font-bold text-gray-700 mb-3"><i class="fas fa-search-plus text-emerald-500 mr-2"></i>ผลการวิเคราะห์มาตรฐาน PDF</h4>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <!-- Current Version Box -->
+                                    <div class="bg-white border border-gray-100 rounded-xl p-4 text-center">
+                                        <p class="text-xs text-gray-400 font-medium mb-1">เวอร์ชันปัจจุบัน</p>
+                                        <p class="text-3xl font-black text-gray-800" id="currentVersion">-</p>
+                                        <p class="text-xs text-gray-400 mt-1" id="currentVersionYear">-</p>
+                                        <div class="mt-2" id="currentVersionBadge"></div>
+                                    </div>
+                                    <!-- Analysis Details -->
+                                    <div class="bg-white border border-gray-100 rounded-xl p-4 space-y-2">
+                                        <p class="text-xs text-gray-400 font-medium mb-2">รายละเอียด</p>
+                                        <div class="flex justify-between text-sm">
+                                            <span class="text-gray-500">Producer</span>
+                                            <span class="font-medium text-gray-700 truncate max-w-[60%] text-right" id="pdfProducer">-</span>
+                                        </div>
+                                        <div class="flex justify-between text-sm">
+                                            <span class="text-gray-500">Creator</span>
+                                            <span class="font-medium text-gray-700 truncate max-w-[60%] text-right" id="pdfCreator">-</span>
+                                        </div>
+                                        <div class="flex justify-between text-sm">
+                                            <span class="text-gray-500">Encrypted</span>
+                                            <span class="font-medium text-right" id="pdfEncrypted">-</span>
+                                        </div>
+                                        <div class="flex justify-between text-sm">
+                                            <span class="text-gray-500">Tagged</span>
+                                            <span class="font-medium text-right" id="pdfTagged">-</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Version Timeline -->
+                                <div class="mt-5">
+                                    <p class="text-xs text-gray-400 font-medium mb-3">PDF Version Timeline</p>
+                                    <div class="flex items-center gap-0 overflow-x-auto pb-2">
+                                        <div class="flex items-center flex-shrink-0" id="versionTimeline"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Target Version Selection -->
+                            <div class="bg-gray-50 border border-gray-200 rounded-2xl p-5">
+                                <h4 class="font-bold text-gray-700 mb-3"><i class="fas fa-bullseye text-emerald-500 mr-2"></i>เลือกมาตรฐานเป้าหมาย</h4>
+                                <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="targetVersionGrid">
+                                    <button onclick="selectTarget('1.4')" class="version-card border border-gray-200 bg-white rounded-xl p-4 text-center" data-ver="1.4">
+                                        <div class="text-xl font-black text-gray-700">1.4</div>
+                                        <div class="vc-subtitle text-[10px] text-gray-400 font-medium mt-1">Transparency</div>
+                                        <div class="vc-badge text-[9px] bg-gray-100 text-gray-500 mt-2 px-2 py-0.5 rounded-full inline-block">ปี 2001</div>
+                                    </button>
+                                    <button onclick="selectTarget('1.5')" class="version-card border border-gray-200 bg-white rounded-xl p-4 text-center" data-ver="1.5">
+                                        <div class="text-xl font-black text-gray-700">1.5</div>
+                                        <div class="vc-subtitle text-[10px] text-gray-400 font-medium mt-1">Object Streams</div>
+                                        <div class="vc-badge text-[9px] bg-gray-100 text-gray-500 mt-2 px-2 py-0.5 rounded-full inline-block">ปี 2003</div>
+                                    </button>
+                                    <button onclick="selectTarget('1.6')" class="version-card border border-gray-200 bg-white rounded-xl p-4 text-center" data-ver="1.6">
+                                        <div class="text-xl font-black text-gray-700">1.6</div>
+                                        <div class="vc-subtitle text-[10px] text-gray-400 font-medium mt-1">AES / OpenType</div>
+                                        <div class="vc-badge text-[9px] bg-gray-100 text-gray-500 mt-2 px-2 py-0.5 rounded-full inline-block">ปี 2004</div>
+                                    </button>
+                                    <button onclick="selectTarget('1.7')" class="version-card active border border-gray-200 bg-white rounded-xl p-4 text-center" data-ver="1.7">
+                                        <div class="text-xl font-black text-gray-700">1.7</div>
+                                        <div class="vc-subtitle text-[10px] text-gray-400 font-medium mt-1">ISO 32000-1</div>
+                                        <div class="vc-badge text-[9px] bg-gray-100 text-gray-500 mt-2 px-2 py-0.5 rounded-full inline-block">ปี 2006 ★</div>
+                                    </button>
+                                    <button onclick="selectTarget('2.0')" class="version-card border border-gray-200 bg-white rounded-xl p-4 text-center" data-ver="2.0">
+                                        <div class="text-xl font-black text-gray-700">2.0</div>
+                                        <div class="vc-subtitle text-[10px] text-gray-400 font-medium mt-1">ISO 32000-2</div>
+                                        <div class="vc-badge text-[9px] bg-gray-100 text-gray-500 mt-2 px-2 py-0.5 rounded-full inline-block">ปี 2017</div>
+                                    </button>
+                                </div>
+                                <p class="text-xs text-gray-400 mt-3 text-center">
+                                    <i class="fas fa-star text-amber-400 mr-1"></i>
+                                    แนะนำ <strong>PDF 1.7</strong> — เป็นมาตรฐาน ISO ที่รองรับโปรแกรมทุกตัวในปัจจุบัน
+                                </p>
+                            </div>
+
+                            <!-- Enhancement Options -->
+                            <div class="bg-gray-50 border border-gray-200 rounded-2xl p-5">
+                                <h4 class="font-bold text-gray-700 mb-3"><i class="fas fa-cogs text-emerald-500 mr-2"></i>ตัวเลือกการปรับปรุง</h4>
+                                <div class="space-y-3">
+                                    <label class="flex items-center gap-3 p-3 bg-white rounded-xl border border-gray-100 cursor-pointer hover:bg-emerald-50/30 transition">
+                                        <input type="checkbox" id="optUpdateMeta" checked class="accent-emerald-500 w-4 h-4">
+                                        <div>
+                                            <div class="font-semibold text-sm text-gray-700">อัพเดท Metadata</div>
+                                            <p class="text-xs text-gray-400">ปรับปรุง Producer, ModDate, PDF Version ใน Metadata ให้ตรงกับเวอร์ชันใหม่</p>
+                                        </div>
+                                    </label>
+                                    <label class="flex items-center gap-3 p-3 bg-white rounded-xl border border-gray-100 cursor-pointer hover:bg-emerald-50/30 transition">
+                                        <input type="checkbox" id="optObjectStreams" checked class="accent-emerald-500 w-4 h-4">
+                                        <div>
+                                            <div class="font-semibold text-sm text-gray-700">ใช้ Object Streams</div>
+                                            <p class="text-xs text-gray-400">จัดเก็บ Object ในรูปแบบ Streams (PDF 1.5+) ช่วยลดขนาดไฟล์</p>
+                                        </div>
+                                    </label>
+                                    <label class="flex items-center gap-3 p-3 bg-white rounded-xl border border-gray-100 cursor-pointer hover:bg-emerald-50/30 transition">
+                                        <input type="checkbox" id="optCleanAnnot" class="accent-emerald-500 w-4 h-4">
+                                        <div>
+                                            <div class="font-semibold text-sm text-gray-700">ลบ Annotation ที่ล้าสมัย</div>
+                                            <p class="text-xs text-gray-400">ลบ Annotation แบบเก่าที่ไม่จำเป็นออก (อาจรบกวนการแสดงผล)</p>
+                                        </div>
+                                    </label>
+                                    <label class="flex items-center gap-3 p-3 bg-white rounded-xl border border-gray-100 cursor-pointer hover:bg-emerald-50/30 transition">
+                                        <input type="checkbox" id="optRepairXref" checked class="accent-emerald-500 w-4 h-4">
+                                        <div>
+                                            <div class="font-semibold text-sm text-gray-700">ซ่อมแซม Cross-Reference Table</div>
+                                            <p class="text-xs text-gray-400">สร้าง Cross-Reference Table ใหม่ให้ถูกต้อง — แก้ปัญหาไฟล์เสียหาย</p>
+                                        </div>
+                                    </label>
+                                    <label class="flex items-center gap-3 p-3 bg-white rounded-xl border border-gray-100 cursor-pointer hover:bg-emerald-50/30 transition">
+                                        <input type="checkbox" id="optRemoveJS" class="accent-emerald-500 w-4 h-4">
+                                        <div>
+                                            <div class="font-semibold text-sm text-gray-700">ลบ JavaScript / Action ที่ไม่ปลอดภัย</div>
+                                            <p class="text-xs text-gray-400">ลบ Script และ Action ฝังตัว — เพิ่มความปลอดภัยของไฟล์</p>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Action Button -->
+                            <button id="processBtn" onclick="upgradePDF()"
+                                class="w-full bg-gradient-to-r from-emerald-500 to-green-600 text-white font-bold py-3.5 px-4 rounded-xl hover:from-emerald-600 hover:to-green-700 transition-all shadow-lg shadow-emerald-500/30 flex items-center justify-center gap-2">
+                                <i class="fas fa-arrow-up-right-dots" id="processIcon"></i>
+                                <span id="processLabel">อัพเดทมาตรฐาน PDF</span>
+                            </button>
+                        </div>
+
+                        <!-- Progress -->
+                        <div id="progressArea" class="hidden">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm font-semibold text-gray-700" id="progressText">กำลังประมวลผล...</span>
+                                <span class="text-sm font-bold text-emerald-600" id="progressPct">0%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                                <div id="progressBar" class="bg-gradient-to-r from-emerald-500 to-green-500 h-3 rounded-full transition-all duration-500" style="width:0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Result -->
+                        <div id="resultArea" class="hidden animate-fade-in-up">
+                            <div class="bg-green-50 border border-green-200 rounded-2xl p-6">
+                                <div class="flex items-center gap-3 mb-4">
+                                    <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                                        <i class="fas fa-check text-xl text-green-600"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-gray-800">อัพเดทมาตรฐานสำเร็จ!</h3>
+                                        <p class="text-sm text-gray-500" id="resultSummary">-</p>
+                                    </div>
+                                </div>
+
+                                <!-- Upgrade comparison -->
+                                <div class="grid grid-cols-3 gap-3 mb-5 text-center">
+                                    <div class="bg-white rounded-xl p-4 border border-gray-100">
+                                        <p class="text-xs text-gray-400 mb-1">เวอร์ชันเดิม</p>
+                                        <p class="text-2xl font-black text-gray-600" id="resultOldVer">-</p>
+                                        <p class="text-xs text-gray-400" id="resultOldSize">-</p>
+                                    </div>
+                                    <div class="bg-white rounded-xl p-3 border border-gray-100 flex flex-col items-center justify-center gap-1">
+                                        <i class="fas fa-arrow-right text-emerald-400 text-xl"></i>
+                                        <span class="text-xs font-bold text-emerald-600">Upgraded</span>
+                                    </div>
+                                    <div class="bg-green-50 rounded-xl p-4 border border-green-200">
+                                        <p class="text-xs text-gray-400 mb-1">เวอร์ชันใหม่</p>
+                                        <p class="text-2xl font-black text-green-600" id="resultNewVer">-</p>
+                                        <p class="text-xs text-gray-400" id="resultNewSize">-</p>
+                                    </div>
+                                </div>
+
+                                <!-- Changes Applied -->
+                                <div class="bg-white rounded-xl p-4 border border-gray-100 mb-5" id="changesBox">
+                                    <p class="text-xs text-gray-400 font-medium mb-2">การเปลี่ยนแปลง</p>
+                                    <ul class="text-sm text-gray-600 space-y-1" id="changesList"></ul>
+                                </div>
+
+                                <div class="flex gap-3">
+                                    <a id="downloadBtn" href="#" download
+                                        class="flex-1 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold py-3 px-4 rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all shadow-lg flex items-center justify-center gap-2">
+                                        <i class="fas fa-download"></i> ดาวน์โหลด
+                                    </a>
+                                    <button onclick="resetTool()"
+                                        class="bg-white border text-gray-600 font-bold py-3 px-4 rounded-xl hover:bg-gray-50 transition-all flex items-center gap-2">
+                                        <i class="fas fa-redo"></i> ใหม่
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    <div id="footer"></div>
+
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="js/app.js?v=2"></script>
+    <script>
+        App.renderNavbar('navbar');
+        App.renderFooter('footer');
+
+        const user = App.Auth.getCurrentUser();
+        if (!user) {
+            document.getElementById('loginRequired').classList.remove('hidden');
+        } else {
+            document.getElementById('toolArea').classList.remove('hidden');
+        }
+
+        let currentFile = null;
+        let detectedVersion = null;
+        let selectedTarget = '1.7';
+
+        const VERSION_INFO = {
+            '1.0': { year: '1993', label: 'PDF 1.0', status: 'ล้าสมัยมาก' },
+            '1.1': { year: '1996', label: 'PDF 1.1', status: 'ล้าสมัยมาก' },
+            '1.2': { year: '1996', label: 'PDF 1.2', status: 'ล้าสมัย' },
+            '1.3': { year: '2000', label: 'PDF 1.3', status: 'ล้าสมัย' },
+            '1.4': { year: '2001', label: 'PDF 1.4', status: 'เก่า' },
+            '1.5': { year: '2003', label: 'PDF 1.5', status: 'ปานกลาง' },
+            '1.6': { year: '2004', label: 'PDF 1.6', status: 'ใช้ได้' },
+            '1.7': { year: '2006', label: 'PDF 1.7 (ISO)', status: 'แนะนำ' },
+            '2.0': { year: '2017', label: 'PDF 2.0 (ISO)', status: 'ล่าสุด' }
+        };
+
+        function selectTarget(ver) {
+            selectedTarget = ver;
+            document.querySelectorAll('#targetVersionGrid .version-card').forEach(card => {
+                card.classList.toggle('active', card.dataset.ver === ver);
+            });
+        }
+
+        document.getElementById('pdfInput').addEventListener('change', async function (e) {
+            if (e.target.files.length > 0) {
+                currentFile = e.target.files[0];
+                document.getElementById('optionsArea').classList.remove('hidden');
+                document.getElementById('resultArea').classList.add('hidden');
+                document.getElementById('progressArea').classList.add('hidden');
+                document.getElementById('uploadLabel').textContent = currentFile.name;
+                document.getElementById('uploadSub').textContent = App.formatBytes(currentFile.size);
+                document.getElementById('fileNameDisplay').textContent = currentFile.name;
+                document.getElementById('fileSizeDisplay').textContent = App.formatBytes(currentFile.size);
+                document.getElementById('uploadArea').classList.add('bg-emerald-50', 'border-emerald-300');
+
+                // Analyze PDF
+                try {
+                    const buf = await currentFile.arrayBuffer();
+                    analyzePDF(buf);
+                } catch (err) {
+                    console.error(err);
+                }
+            }
+        });
+
+        async function analyzePDF(buf) {
+            try {
+                // Detect version from raw bytes
+                const header = new TextDecoder('latin1').decode(buf.slice(0, 20));
+                const verMatch = header.match(/%PDF-(\d+\.\d+)/);
+                detectedVersion = verMatch ? verMatch[1] : '1.0';
+
+                const pdfDoc = await PDFLib.PDFDocument.load(buf, { ignoreEncryption: true });
+                const pages = pdfDoc.getPageCount();
+                document.getElementById('pageCount').textContent = pages;
+                document.getElementById('pageCountBadge').classList.remove('hidden');
+
+                // Display current version
+                const info = VERSION_INFO[detectedVersion] || { year: '?', label: 'PDF ' + detectedVersion, status: 'ไม่ทราบ' };
+                document.getElementById('currentVersion').textContent = 'PDF ' + detectedVersion;
+                document.getElementById('currentVersionYear').textContent = `ปี ${info.year} — ${info.status}`;
+
+                // Badge color
+                const numVer = parseFloat(detectedVersion);
+                let badgeClass, badgeText;
+                if (numVer >= 1.7) {
+                    badgeClass = 'bg-green-100 text-green-700';
+                    badgeText = '✓ มาตรฐานปัจจุบัน';
+                } else if (numVer >= 1.5) {
+                    badgeClass = 'bg-amber-100 text-amber-700';
+                    badgeText = '⚠ ค่อนข้างเก่า';
+                } else {
+                    badgeClass = 'bg-red-100 text-red-700';
+                    badgeText = '✗ ล้าสมัย — แนะนำอัพเดท';
+                }
+                document.getElementById('currentVersionBadge').innerHTML =
+                    `<span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${badgeClass}">${badgeText}</span>`;
+
+                // Metadata
+                document.getElementById('pdfProducer').textContent = pdfDoc.getProducer() || '-';
+                document.getElementById('pdfCreator').textContent = pdfDoc.getCreator() || '-';
+
+                // Check encryption (basic)
+                const isEncrypted = buf.toString().includes('/Encrypt');
+                document.getElementById('pdfEncrypted').textContent = isEncrypted ? '🔒 ใช่' : '🔓 ไม่';
+                document.getElementById('pdfEncrypted').className = `font-medium text-right ${isEncrypted ? 'text-amber-600' : 'text-green-600'}`;
+
+                // Check tagged
+                const hasMarkInfo = new TextDecoder('latin1').decode(buf).includes('/MarkInfo');
+                document.getElementById('pdfTagged').textContent = hasMarkInfo ? '✓ Tagged' : '✗ ไม่ Tagged';
+                document.getElementById('pdfTagged').className = `font-medium text-right ${hasMarkInfo ? 'text-green-600' : 'text-gray-400'}`;
+
+                // Version Timeline
+                renderTimeline(detectedVersion);
+
+                // Auto-suggest target
+                if (numVer < 1.7) {
+                    selectTarget('1.7');
+                } else if (numVer < 2.0) {
+                    selectTarget('2.0');
+                } else {
+                    selectTarget('2.0');
+                }
+
+            } catch (err) {
+                console.error('Analysis error:', err);
+                document.getElementById('currentVersion').textContent = 'ไม่ทราบ';
+            }
+        }
+
+        function renderTimeline(currentVer) {
+            const versions = ['1.0', '1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '2.0'];
+            const container = document.getElementById('versionTimeline');
+            container.innerHTML = '';
+            const currentNum = parseFloat(currentVer);
+
+            versions.forEach((ver, i) => {
+                const verNum = parseFloat(ver);
+                const isCurrent = ver === currentVer;
+                const isPast = verNum < currentNum;
+
+                // Dot
+                const dot = document.createElement('div');
+                dot.className = `timeline-dot ${isPast ? 'filled' : ''} ${isCurrent ? 'current' : ''}`;
+                dot.title = `PDF ${ver}`;
+
+                // Label
+                const wrap = document.createElement('div');
+                wrap.className = 'flex flex-col items-center';
+                wrap.appendChild(dot);
+                const label = document.createElement('span');
+                label.className = `text-[9px] mt-1 font-bold ${isCurrent ? 'text-blue-600' : isPast ? 'text-emerald-600' : 'text-gray-400'}`;
+                label.textContent = ver;
+                wrap.appendChild(label);
+
+                container.appendChild(wrap);
+
+                // Line between dots
+                if (i < versions.length - 1) {
+                    const line = document.createElement('div');
+                    line.className = `w-6 md:w-10 h-0.5 ${isPast ? 'bg-emerald-400' : 'bg-gray-200'} mt-[-18px]`;
+                    container.appendChild(line);
+                }
+            });
+        }
+
+        async function upgradePDF() {
+            if (!currentFile) return;
+            if (!(await App.Usage.use('pdf_upgrade'))) return;
+
+            const numCurrent = parseFloat(detectedVersion || '1.0');
+            const numTarget = parseFloat(selectedTarget);
+
+            if (numTarget <= numCurrent) {
+                const result = await Swal.fire({
+                    icon: 'question',
+                    title: 'ไฟล์มีเวอร์ชันเท่ากับ หรือสูงกว่าเป้าหมาย',
+                    html: `ไฟล์ปัจจุบัน: <b>PDF ${detectedVersion}</b><br>เป้าหมาย: <b>PDF ${selectedTarget}</b><br><br>ต้องการดำเนินการต่อหรือไม่? (จะ re-save ไฟล์ตามเวอร์ชันที่เลือก)`,
+                    showCancelButton: true,
+                    confirmButtonText: 'ดำเนินการต่อ',
+                    cancelButtonText: 'ยกเลิก'
+                });
+                if (!result.isConfirmed) return;
+            }
+
+            const btn = document.getElementById('processBtn');
+            btn.disabled = true;
+            document.getElementById('processIcon').className = 'fas fa-spinner fa-spin';
+            document.getElementById('processLabel').textContent = 'กำลังอัพเดทมาตรฐาน...';
+            document.getElementById('progressArea').classList.remove('hidden');
+            document.getElementById('resultArea').classList.add('hidden');
+
+            const setProgress = (pct, text) => {
+                document.getElementById('progressBar').style.width = pct + '%';
+                document.getElementById('progressPct').textContent = pct + '%';
+                document.getElementById('progressText').textContent = text;
+            };
+
+            const changes = [];
+
+            try {
+                setProgress(10, 'กำลังอ่านไฟล์ PDF...');
+                const arrayBuffer = await currentFile.arrayBuffer();
+                const origSize = arrayBuffer.byteLength;
+
+                setProgress(20, 'กำลังโหลด PDF...');
+                const pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
+
+                const optUpdateMeta = document.getElementById('optUpdateMeta').checked;
+                const optObjectStreams = document.getElementById('optObjectStreams').checked;
+                const optCleanAnnot = document.getElementById('optCleanAnnot').checked;
+                const optRepairXref = document.getElementById('optRepairXref').checked;
+                const optRemoveJS = document.getElementById('optRemoveJS').checked;
+
+                // === 1. Update PDF Version Header ===
+                setProgress(30, 'กำลังอัพเดทเวอร์ชัน PDF...');
+                changes.push(`<i class="fas fa-check text-emerald-500 mr-1"></i>อัพเดทเวอร์ชันจาก PDF ${detectedVersion} → PDF ${selectedTarget}`);
+
+                // === 2. Update Metadata ===
+                if (optUpdateMeta) {
+                    setProgress(40, 'กำลังอัพเดท Metadata...');
+                    pdfDoc.setProducer(`SarapadTool PDF Upgrade — PDF ${selectedTarget}`);
+                    pdfDoc.setCreator(pdfDoc.getCreator() || 'SarapadTool');
+                    pdfDoc.setModificationDate(new Date());
+
+                    // Set PDF version in document catalog
+                    const catalog = pdfDoc.catalog;
+                    catalog.set(PDFLib.PDFName.of('Version'), PDFLib.PDFName.of(selectedTarget));
+
+                    changes.push('<i class="fas fa-check text-emerald-500 mr-1"></i>อัพเดท Metadata (Producer, ModDate, Version)');
+                }
+
+                // === 3. Clean Annotations ===
+                if (optCleanAnnot) {
+                    setProgress(50, 'กำลังลบ Annotation ที่ล้าสมัย...');
+                    let annotCount = 0;
+                    const pages = pdfDoc.getPages();
+                    for (const page of pages) {
+                        const annotsRef = page.node.get(PDFLib.PDFName.of('Annots'));
+                        if (annotsRef) {
+                            let annots;
+                            if (annotsRef instanceof PDFLib.PDFArray) {
+                                annots = annotsRef;
+                            } else {
+                                annots = page.node.context.lookup(annotsRef);
+                            }
+                            if (annots && annots instanceof PDFLib.PDFArray) {
+                                for (let j = annots.size() - 1; j >= 0; j--) {
+                                    const annotRef = annots.get(j);
+                                    const annot = annots.context.lookup(annotRef);
+                                    if (annot instanceof PDFLib.PDFDict) {
+                                        const subtype = annot.get(PDFLib.PDFName.of('Subtype'));
+                                        if (subtype) {
+                                            const s = subtype.toString();
+                                            // Remove deprecated annotation types
+                                            if (s.includes('Movie') || s.includes('Sound') || s.includes('TrapNet') ||
+                                                s.includes('PrinterMark') || s.includes('3D')) {
+                                                annots.remove(j);
+                                                annotCount++;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (annotCount > 0) {
+                        changes.push(`<i class="fas fa-check text-emerald-500 mr-1"></i>ลบ Annotation ที่ล้าสมัย ${annotCount} รายการ`);
+                    } else {
+                        changes.push('<i class="fas fa-minus text-gray-400 mr-1"></i>ไม่พบ Annotation ที่ล้าสมัย');
+                    }
+                }
+
+                // === 4. Remove JavaScript/Actions ===
+                if (optRemoveJS) {
+                    setProgress(60, 'กำลังลบ JavaScript...');
+                    let jsRemoved = 0;
+
+                    // Remove document-level JavaScript
+                    const catalog = pdfDoc.catalog;
+                    const namesRef = catalog.get(PDFLib.PDFName.of('Names'));
+                    if (namesRef) {
+                        const names = catalog.context.lookup(namesRef);
+                        if (names instanceof PDFLib.PDFDict) {
+                            if (names.get(PDFLib.PDFName.of('JavaScript'))) {
+                                names.delete(PDFLib.PDFName.of('JavaScript'));
+                                jsRemoved++;
+                            }
+                        }
+                    }
+
+                    // Remove OpenAction
+                    if (catalog.get(PDFLib.PDFName.of('OpenAction'))) {
+                        catalog.delete(PDFLib.PDFName.of('OpenAction'));
+                        jsRemoved++;
+                    }
+
+                    // Remove AA (Additional Actions)
+                    if (catalog.get(PDFLib.PDFName.of('AA'))) {
+                        catalog.delete(PDFLib.PDFName.of('AA'));
+                        jsRemoved++;
+                    }
+
+                    // Remove page-level actions
+                    const pages = pdfDoc.getPages();
+                    for (const page of pages) {
+                        if (page.node.get(PDFLib.PDFName.of('AA'))) {
+                            page.node.delete(PDFLib.PDFName.of('AA'));
+                            jsRemoved++;
+                        }
+                    }
+
+                    if (jsRemoved > 0) {
+                        changes.push(`<i class="fas fa-check text-emerald-500 mr-1"></i>ลบ JavaScript / Action ${jsRemoved} รายการ`);
+                    } else {
+                        changes.push('<i class="fas fa-minus text-gray-400 mr-1"></i>ไม่พบ JavaScript / Action');
+                    }
+                }
+
+                // === 5. Repair XRef (by re-saving, pdf-lib rebuilds fully) ===
+                if (optRepairXref) {
+                    setProgress(70, 'กำลังซ่อมแซม Cross-Reference Table...');
+                    changes.push('<i class="fas fa-check text-emerald-500 mr-1"></i>สร้าง Cross-Reference Table ใหม่');
+                }
+
+                setProgress(80, 'กำลังบันทึกไฟล์...');
+
+                // Save with appropriate options
+                const useOS = optObjectStreams && numTarget >= 1.5;
+                let resultBytes = await pdfDoc.save({
+                    useObjectStreams: useOS,
+                    addDefaultPage: false,
+                });
+
+                if (useOS) {
+                    changes.push('<i class="fas fa-check text-emerald-500 mr-1"></i>ใช้ Object Streams (Compact format)');
+                }
+
+                setProgress(90, 'กำลังอัพเดท PDF Header...');
+
+                // Patch the PDF header to set the target version
+                // PDF files start with %PDF-x.x
+                const resultArr = new Uint8Array(resultBytes);
+                const headerStr = new TextDecoder('latin1').decode(resultArr.slice(0, 20));
+                const headerMatch = headerStr.match(/%PDF-\d+\.\d+/);
+                if (headerMatch) {
+                    const newHeader = `%PDF-${selectedTarget}`;
+                    const oldHeaderBytes = new TextEncoder().encode(headerMatch[0]);
+                    const newHeaderBytes = new TextEncoder().encode(newHeader);
+                    // Pad or replace
+                    for (let i = 0; i < oldHeaderBytes.length && i < newHeaderBytes.length; i++) {
+                        resultArr[headerStr.indexOf(headerMatch[0]) + i] = newHeaderBytes[i];
+                    }
+                    // If new header is shorter, pad with spaces
+                    for (let i = newHeaderBytes.length; i < oldHeaderBytes.length; i++) {
+                        resultArr[headerStr.indexOf(headerMatch[0]) + i] = 0x20; // space
+                    }
+                }
+
+                changes.push('<i class="fas fa-check text-emerald-500 mr-1"></i>อัพเดท PDF Header เป็น %PDF-' + selectedTarget);
+
+                setProgress(100, 'เสร็จสิ้น!');
+
+                const newSize = resultArr.byteLength;
+                const sizeChange = newSize - origSize;
+                const sizeLabel = sizeChange >= 0
+                    ? `เพิ่มขึ้น ${App.formatBytes(Math.abs(sizeChange))}`
+                    : `ลดลง ${App.formatBytes(Math.abs(sizeChange))}`;
+
+                const blob = new Blob([resultArr], { type: 'application/pdf' });
+                const url = URL.createObjectURL(blob);
+                const outName = currentFile.name.replace('.pdf', `_v${selectedTarget}.pdf`);
+
+                // Display result
+                document.getElementById('resultOldVer').textContent = 'PDF ' + (detectedVersion || '?');
+                document.getElementById('resultOldSize').textContent = App.formatBytes(origSize);
+                document.getElementById('resultNewVer').textContent = 'PDF ' + selectedTarget;
+                document.getElementById('resultNewSize').textContent = App.formatBytes(newSize);
+                document.getElementById('resultSummary').textContent =
+                    `อัพเดทจาก PDF ${detectedVersion} → PDF ${selectedTarget} สำเร็จ — ขนาด${sizeLabel}`;
+
+                // Changes list
+                document.getElementById('changesList').innerHTML = changes.map(c => `<li>${c}</li>`).join('');
+
+                document.getElementById('downloadBtn').href = url;
+                document.getElementById('downloadBtn').download = outName;
+                document.getElementById('resultArea').classList.remove('hidden');
+
+                App.Logs.add('อัพเดท PDF', origSize, newSize, 'success', outName);
+                await App.FileTracker.trackClientFile('pdf_upgrade', blob, outName);
+
+            } catch (err) {
+                console.error(err);
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: 'ไม่สามารถอัพเดทมาตรฐานได้: ' + err.message });
+            } finally {
+                btn.disabled = false;
+                document.getElementById('processIcon').className = 'fas fa-arrow-up-right-dots';
+                document.getElementById('processLabel').textContent = 'อัพเดทมาตรฐาน PDF';
+            }
+        }
+
+        function resetTool() {
+            currentFile = null; detectedVersion = null;
+            document.getElementById('pdfInput').value = '';
+            document.getElementById('optionsArea').classList.add('hidden');
+            document.getElementById('resultArea').classList.add('hidden');
+            document.getElementById('progressArea').classList.add('hidden');
+            document.getElementById('uploadLabel').textContent = 'ลากไฟล์ PDF มาวางที่นี่';
+            document.getElementById('uploadSub').textContent = 'หรือคลิกเพื่อเลือกไฟล์ PDF';
+            document.getElementById('uploadArea').classList.remove('bg-emerald-50', 'border-emerald-300');
+            document.getElementById('progressBar').style.width = '0%';
+            document.getElementById('pageCountBadge').classList.add('hidden');
+            selectTarget('1.7');
+        }
+
+        if (user) App.History.init('pdf_upgrade');
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แก้ไข PDF (PDF Editor) | SarapadTool</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- PDF Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="https://unpkg.com/downloadjs@1.4.7/download.min.js"></script>
+    <script src="https://unpkg.com/@pdf-lib/fontkit/dist/fontkit.umd.js"></script>
+
+    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Noto Sans Thai"', 'sans-serif'] } } } }</script>
+    <style>
+        body {
+            font-family: 'Noto Sans Thai', sans-serif;
+        }
+
+        .pdf-page {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .annotation-input {
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px dashed #3b82f6;
+            outline: none;
+            padding: 2px;
+            min-width: 50px;
+            position: absolute;
+            line-height: 1.2;
+            white-space: pre-wrap;
+            overflow: hidden;
+            resize: none;
+            z-index: 20;
+        }
+
+        .annotation-input:focus {
+            background: white;
+            border-style: solid;
+            z-index: 30;
+        }
+
+        /* Text Layer Span Styles */
+        .text-layer-span {
+            position: absolute;
+            color: transparent;
+            cursor: text;
+            line-height: 1;
+            white-space: pre;
+            transform-origin: 0% 0%;
+        }
+
+        .text-layer-span:hover {
+            background-color: rgba(59, 130, 246, 0.2);
+            outline: 1px solid rgba(59, 130, 246, 0.5);
+        }
+
+        .resize-handle {
+            width: 10px;
+            height: 10px;
+            background-color: #3b82f6;
+            position: absolute;
+            right: -5px;
+            bottom: -5px;
+            cursor: se-resize;
+            border-radius: 50%;
+            z-index: 40;
+            display: none;
+        }
+
+        .annotation-input:focus+.resize-handle,
+        .annotation-input:hover+.resize-handle {
+            display: block;
+        }
+
+        .annotation-container {
+            position: absolute;
+            z-index: 20;
+        }
+
+        .annotation-container:hover {
+            z-index: 40;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 h-screen flex flex-col overflow-hidden">
+    <div id="navbar"></div>
+
+    <!-- Toolbar -->
+    <div
+        class="bg-white border-b border-gray-200 px-4 py-2 flex items-center justify-between shadow-sm z-30 flex-wrap gap-2 sticky top-0">
+        <div class="flex items-center gap-2">
+            <input type="file" id="pdfInput" accept="application/pdf" class="hidden">
+            <button onclick="document.getElementById('pdfInput').click()"
+                class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-2 rounded-lg font-medium transition text-sm flex items-center gap-2">
+                <i class="fas fa-folder-open text-red-500"></i> <span class="hidden sm:inline">เปิดไฟล์</span>
+            </button>
+            <div class="h-6 w-px bg-gray-300 mx-1"></div>
+
+            <button id="toolText" onclick="setTool('text')"
+                class="tool-btn bg-blue-100 text-blue-700 px-3 py-2 rounded-lg font-medium text-sm flex items-center gap-2 border border-blue-200 shadow-sm transition">
+                <i class="fas fa-font"></i> <span class="hidden sm:inline">เพิ่มข้อความ</span>
+            </button>
+
+            <div class="h-6 w-px bg-gray-300 mx-1"></div>
+
+            <!-- Font Family -->
+            <div class="flex items-center gap-1 bg-gray-50 rounded-lg border border-gray-200 px-2 py-1">
+                <select id="fontSelect"
+                    class="bg-transparent text-sm border-none focus:ring-0 cursor-pointer w-32 sm:w-40"
+                    onchange="updateFont(this.value)">
+                    <option value="NotoSansThai">Noto Sans Thai</option>
+                </select>
+            </div>
+
+            <!-- Font Size -->
+            <div class="flex items-center gap-1 bg-gray-50 rounded-lg border border-gray-200 px-2 py-1">
+                <select id="fontSizeParams" class="bg-transparent text-sm border-none focus:ring-0 cursor-pointer w-16"
+                    onchange="updateFontSize(this.value)">
+                    <option value="12">12</option>
+                    <option value="14">14</option>
+                    <option value="16" selected>16</option>
+                    <option value="18">18</option>
+                    <option value="20">20</option>
+                    <option value="22">22</option>
+                    <option value="24">24</option>
+                    <option value="26">26</option>
+                    <option value="28">28</option>
+                    <option value="30">30</option>
+                    <option value="36">36</option>
+                    <option value="48">48</option>
+                    <option value="72">72</option>
+                </select>
+            </div>
+
+            <!-- Style Buttons -->
+            <button onclick="toggleBold()" id="btnBold"
+                class="w-8 h-8 rounded hover:bg-gray-200 flex items-center justify-center text-gray-600 transition">
+                <i class="fas fa-bold"></i>
+            </button>
+            <button onclick="toggleItalic()" id="btnItalic"
+                class="w-8 h-8 rounded hover:bg-gray-200 flex items-center justify-center text-gray-600 transition">
+                <i class="fas fa-italic"></i>
+            </button>
+
+            <!-- Color -->
+            <div
+                class="relative w-8 h-8 rounded-full overflow-hidden border border-gray-300 shadow-sm cursor-pointer hover:scale-110 transition">
+                <input type="color" id="textColorParams" value="#000000"
+                    class="absolute -top-2 -left-2 w-16 h-16 cursor-pointer p-0 border-0"
+                    onchange="updateColor(this.value)">
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3 font-mono text-sm bg-gray-50 rounded-lg px-2 py-1 border border-gray-200">
+            <button onclick="changePage(-1)"
+                class="p-1 px-2 hover:bg-gray-200 rounded text-gray-600 disabled:opacity-30" id="prevPageBtn"><i
+                    class="fas fa-chevron-left"></i></button>
+            <span class="text-gray-600">หน้า <span id="pageNum" class="font-bold text-gray-900">0</span> / <span
+                    id="pageCount">0</span></span>
+            <button onclick="changePage(1)" class="p-1 px-2 hover:bg-gray-200 rounded text-gray-600 disabled:opacity-30"
+                id="nextPageBtn"><i class="fas fa-chevron-right"></i></button>
+        </div>
+
+        <div>
+            <button onclick="savePDF()" id="saveBtn"
+                class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white px-5 py-2 rounded-lg font-bold transition shadow-md flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                <i class="fas fa-save"></i> <span class="hidden sm:inline">บันทึก PDF</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Editor Area -->
+    <div class="flex-grow overflow-auto bg-gray-100 flex justify-center p-8 relative cursor-text" id="workArea">
+        <div id="pdfWrapper" class="relative shadow-2xl hidden transition-transform origin-top">
+            <canvas id="the-canvas" class="block bg-white"></canvas>
+            <div id="textLayer" class="absolute inset-0 z-10 overflow-hidden"></div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState"
+            class="flex flex-col items-center justify-center h-full text-gray-400 select-none pointer-events-none">
+            <div class="w-24 h-24 bg-white rounded-full shadow-lg flex items-center justify-center mb-6">
+                <i class="fas fa-file-invoice text-4xl text-blue-100"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-gray-600 mb-2">Editor PDF</h2>
+            <p class="text-gray-500">เลือกไฟล์ PDF เพื่อเริ่มแก้ไข คลิกที่ข้อความเพื่อแก้ไข</p>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-white/90 z-50 hidden flex-col items-center justify-center">
+        <div class="w-16 h-16 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mb-4"></div>
+        <p class="text-lg font-semibold text-gray-700 animate-pulse" id="loadingText">กำลังประมวลผล...</p>
+    </div>
+
+    <script src="js/app.js?v=2"></script>
+    <script>
+        App.renderNavbar('navbar');
+
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        let pdfDoc = null;
+        let pdfBytes = null;
+        let pageNum = 1;
+        let pageRendering = false;
+        let pageNumPending = null;
+        let scale = 1.5;
+        let canvas = document.getElementById('the-canvas');
+        let ctx = canvas.getContext('2d');
+        let textLayer = document.getElementById('textLayer');
+
+        let annotations = {};
+        let currentTool = 'text';
+        let selectedConfig = {
+            size: 16,
+            color: '#000000',
+            font: 'NotoSansThai'
+        };
+
+        let availableFonts = {
+            'NotoSansThai': 'https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-thai/files/noto-sans-thai-thai-400-normal.woff'
+        };
+        let activeInput = null;
+        let activeInputData = null;
+
+        const pdfWrapper = document.getElementById('pdfWrapper');
+        const emptyState = document.getElementById('emptyState');
+        const pageNumSpan = document.getElementById('pageNum');
+        const pageCountSpan = document.getElementById('pageCount');
+
+        document.getElementById('saveBtn').disabled = true;
+
+        // State Variables
+        let currentDocId = null;
+        let currentRevId = null;
+
+        // Load fonts
+        loadFonts();
+
+        async function loadFonts() {
+            try {
+                const res = await fetch('api/list_fonts.php');
+                const data = await res.json();
+                if (data.success && data.fonts.length > 0) {
+                    const select = document.getElementById('fontSelect');
+                    select.innerHTML = '';
+                    data.fonts.forEach(f => {
+                        availableFonts[f.name] = f.url;
+                        const opt = document.createElement('option');
+                        opt.value = f.name;
+                        opt.textContent = f.name;
+                        select.appendChild(opt);
+                        const style = document.createElement('style');
+                        style.textContent = `@font-face { font-family: '${f.name}'; src: url('${f.url}'); }`;
+                        document.head.appendChild(style);
+                    });
+                    selectedConfig.font = data.fonts[0].name;
+                }
+            } catch (e) { console.error('Failed to load fonts', e); }
+        }
+
+        // --- File Upload & Init ---
+        document.getElementById('pdfInput').addEventListener('change', async function (e) {
+            if (e.target.files.length === 0) return;
+            showLoading(true, 'กำลังอัปโหลดไฟล์ PDF...');
+
+            const file = e.target.files[0];
+            const formData = new FormData();
+            formData.append('pdfFile', file);
+
+            try {
+                // 1. Upload File
+                const res = await fetch('api/pdfedit/upload.php', { method: 'POST', body: formData });
+                const json = await res.json();
+
+                if (!json.success) throw new Error(json.message);
+
+                currentDocId = json.doc_id;
+                currentRevId = null;
+
+                // 2. Load PDF from URL (returned by upload API)
+                // We need to fetch the file content as arrayBuffer
+                const pdfRes = await fetch(json.file_url);
+                if (!pdfRes.ok) throw new Error('Failed to fetch uploaded PDF');
+
+                pdfBytes = await pdfRes.arrayBuffer();
+
+                // Initialize Editor
+                await initEditor(pdfBytes);
+
+                Swal.fire({ icon: 'success', title: 'อัปโหลดสำเร็จ', text: 'เริ่มการแก้ไขได้เลย', timer: 1500, showConfirmButton: false });
+
+            } catch (err) {
+                console.error(err);
+                Swal.fire('Error', 'เกิดข้อผิดพลาด: ' + err.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        });
+
+        async function initEditor(bytes) {
+            try {
+                // Pass a copy to pdfjsLib
+                pdfDoc = await pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
+                pageNum = 1;
+                annotations = {};
+                for (let i = 1; i <= pdfDoc.numPages; i++) annotations[i] = [];
+                pageCountSpan.textContent = pdfDoc.numPages;
+                document.getElementById('saveBtn').disabled = false;
+
+                // Add Save Revision Button dynamically if not exists
+                if (!document.getElementById('saveRevBtn')) {
+                    const btn = document.createElement('button');
+                    btn.id = 'saveRevBtn';
+                    btn.onclick = saveRevision;
+                    btn.className = "bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg font-bold transition shadow-md flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-base";
+                    btn.innerHTML = '<i class="fas fa-history"></i> <span class="hidden sm:inline">บันทึกประวัติ (JSON)</span>';
+                    // Insert before Save PDF
+                    document.getElementById('saveBtn').parentNode.insertBefore(btn, document.getElementById('saveBtn'));
+                    // Add spacer
+                    const spacer = document.createElement('div'); spacer.className = "w-2 inline-block";
+                    document.getElementById('saveBtn').parentNode.insertBefore(spacer, document.getElementById('saveBtn'));
+                }
+
+                emptyState.classList.add('hidden');
+                pdfWrapper.classList.remove('hidden');
+                renderPage(pageNum);
+            } catch (e) {
+                console.error(e);
+                throw new Error("Invalid PDF Data");
+            }
+        }
+
+        async function saveRevision() {
+            if (!currentDocId) {
+                Swal.fire('Error', 'ยังไม่มีเอกสารต้นฉบับ (กรุณาอัปโหลดก่อน)', 'warning');
+                return;
+            }
+
+            const { value: revName } = await Swal.fire({
+                title: 'บันทึกประวัติ (Version)',
+                input: 'text',
+                inputLabel: 'ตั้งชื่อเวอร์ชันนี้',
+                inputValue: 'Rev ' + new Date().toLocaleString('th-TH'),
+                showCancelButton: true,
+                inputValidator: (value) => {
+                    if (!value) {
+                        return 'กรุณาใส่ชื่อเวอร์ชัน!'
+                    }
+                }
+            });
+
+            if (revName) {
+                showLoading(true, 'กำลังบันทึกประวัติ...');
+                try {
+                    const payload = {
+                        doc_id: currentDocId,
+                        revision_name: revName,
+                        editor_data: annotations
+                    };
+
+                    const res = await fetch('api/pdfedit/save_revision.php', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const json = await res.json();
+                    if (json.success) {
+                        Swal.fire('Success', 'บันทึกเวอร์ชันเรียบร้อย ID: ' + json.rev_id, 'success');
+                    } else {
+                        throw new Error(json.message);
+                    }
+                } catch (e) {
+                    Swal.fire('Error', e.message, 'error');
+                } finally {
+                    showLoading(false);
+                }
+            }
+        }
+
+        // Show Revision List Button (next to Open File)
+        if (!document.getElementById('historyBtn')) {
+            const btn = document.createElement('button');
+            btn.id = 'historyBtn';
+            btn.className = "bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-2 rounded-lg font-medium transition text-sm flex items-center gap-2";
+            btn.innerHTML = '<i class="fas fa-list-alt text-yellow-600"></i> <span class="hidden sm:inline">ประวัติ</span>';
+            btn.onclick = showRevisionList;
+            // Insert after file input button
+            const openBtn = document.querySelector('button[onclick*="pdfInput"]');
+            openBtn.parentNode.insertBefore(btn, openBtn.nextSibling);
+            // Add spacer
+            const spacer = document.createElement('div'); spacer.className = "w-2 inline-block";
+            openBtn.parentNode.insertBefore(spacer, btn);
+        }
+
+        async function showRevisionList() {
+            if (!currentDocId) {
+                // Try to list all documents if none selected
+                try {
+                    // We need a new API for this or just hack it
+                    // Let's just alert for now as per previous plan
+                    Swal.fire('Info', 'กรุณาอัปโหลดไฟล์ PDF ก่อน', 'info');
+                } catch (e) { }
+                return;
+            }
+
+            try {
+                const res = await fetch(`api/pdfedit/list_revisions.php?doc_id=${currentDocId}`);
+                const json = await res.json();
+
+                if (json.success) {
+                    // ... (existing logic)
+                    if (json.revisions.length === 0) {
+                        Swal.fire('Info', 'ยังไม่มีประวัติการบันทึก', 'info');
+                        return;
+                    }
+
+                    let html = '<div class="text-left max-h-60 overflow-y-auto"><ul class="divide-y">';
+                    json.revisions.forEach(rev => {
+                        html += `<li class="py-2 flex justify-between items-center hover:bg-gray-50 p-2 rounded gap-2">
+                            <div class="cursor-pointer flex-grow" onclick="loadRevision(${rev.id})">
+                                <div class="font-bold text-blue-600 text-sm">${rev.revision_name}</div>
+                                <div class="text-xs text-gray-500">${rev.updated_at}</div>
+                            </div>
+                            <button class="bg-blue-100 hover:bg-blue-200 text-blue-600 px-2 py-1 rounded text-xs transition" onclick="loadRevision(${rev.id})">โหลด</button>
+                         </li>`;
+                    });
+                    html += '</ul></div>';
+
+                    Swal.fire({
+                        title: 'ประวัติการแก้ไข',
+                        html: html,
+                        showConfirmButton: false,
+                        showCloseButton: true,
+                        customClass: {
+                            popup: 'w-96'
+                        }
+                    });
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        window.loadRevision = async (revId) => {
+            Swal.close();
+            showLoading(true, 'กำลังโหลดเวอร์ชัน...');
+            try {
+                const res = await fetch(`api/pdfedit/load_revision.php?rev_id=${revId}`);
+                const json = await res.json();
+                if (json.success) {
+                    currentRevId = revId;
+                    const data = json.revision;
+
+                    // Restore Annotations
+                    // data.editor_data is object { 1: [], 2: [] }
+                    // We need to parse it if it is string
+                    let savedAnns = data.editor_data;
+                    if (typeof savedAnns === 'string') savedAnns = JSON.parse(savedAnns);
+
+                    // Merge or Replace? "Load form History" implies Replace current state.
+                    annotations = savedAnns;
+
+                    // We need to re-render inputs
+                    // Clear existing text layer inputs
+                    document.querySelectorAll('.annotation-container').forEach(el => el.remove());
+                    document.querySelectorAll('.annotation-input').forEach(el => el.remove());
+
+                    renderPage(pageNum);
+
+                    Swal.fire('Success', 'โหลดข้อมูลเรียบร้อย', 'success');
+                }
+            } catch (e) {
+                console.error(e);
+                Swal.fire('Error', 'โหลดไม่สำเร็จ', 'error');
+            } finally { showLoading(false); }
+        };
+
+        function renderPage(num) {
+            pageRendering = true;
+            pdfDoc.getPage(num).then(async function (page) {
+                const viewport = page.getViewport({ scale: scale });
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+                const renderContext = { canvasContext: ctx, viewport: viewport };
+                await page.render(renderContext).promise;
+                pageRendering = false;
+                pageNumSpan.textContent = num;
+                document.getElementById('prevPageBtn').disabled = num <= 1;
+                document.getElementById('nextPageBtn').disabled = num >= pdfDoc.numPages;
+                renderAnnotationsLayer();
+                await renderTextContent(page, viewport);
+                if (pageNumPending !== null) {
+                    renderPage(pageNumPending);
+                    pageNumPending = null;
+                }
+            });
+        }
+
+        async function renderTextContent(page, viewport) {
+            try {
+                const textContent = await page.getTextContent();
+                textContent.items.forEach(item => {
+                    const tx = pdfjsLib.Util.transform(viewport.transform, item.transform);
+                    const fontHeight = Math.abs(tx[3]);
+                    const x = tx[4];
+                    const y = tx[5] - fontHeight;
+                    if (item.str.trim().length === 0) return;
+
+                    const span = document.createElement('span');
+                    span.textContent = item.str;
+                    span.className = 'text-layer-span';
+                    span.style.left = x + 'px';
+                    span.style.top = y + 'px';
+                    span.style.fontSize = fontHeight + 'px';
+
+                    // Simple style detection from fontName string
+                    let isBold = false;
+                    let isItalic = false;
+                    const fontName = (item.fontName || '').toLowerCase();
+                    if (fontName.includes('bold')) isBold = true;
+                    if (fontName.includes('italic') || fontName.includes('oblique')) isItalic = true;
+
+                    if (isBold) span.style.fontWeight = 'bold';
+                    if (isItalic) span.style.fontStyle = 'italic';
+
+                    // Try to guess color? textContent doesn't provide color easily without operator list.
+                    // We stick to black or current default for new edit, assuming user will change it.
+
+                    span.onclick = (e) => {
+                        if (activeInput) activeInput.blur();
+                        e.stopPropagation();
+                        // Convert to input
+                        const id = Date.now().toString();
+
+                        // Default to first available font if the specific PDF font isn't known
+                        // But if we have THSarabun, use it as better fallback for Thai
+                        let fallbackFont = 'NotoSansThai';
+                        if (availableFonts['THSarabun New']) fallbackFont = 'THSarabun New';
+                        else if (Object.keys(availableFonts).length > 0) fallbackFont = Object.keys(availableFonts)[0];
+
+                        const newAnn = {
+                            id: id,
+                            text: item.str,
+                            x: x,
+                            y: y,
+                            size: Math.round(fontHeight),
+                            color: selectedConfig.color, // Color is hard to extract cheaply
+                            font: fallbackFont,
+                            bold: isBold,
+                            italic: isItalic,
+                            isReplacement: true,
+                            originalRect: {
+                                x: item.transform[4],
+                                y: item.transform[5],
+                                w: item.width,
+                                h: Math.sqrt(item.transform[0] * item.transform[0] + item.transform[1] * item.transform[1])
+                            }
+                        };
+                        annotations[pageNum].push(newAnn);
+                        createInputAt(x, y, newAnn, true);
+                        span.style.visibility = 'hidden';
+                    };
+                    textLayer.appendChild(span);
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        function createInputAt(x, y, data, autoFocus = false) {
+            // Container for input and resize handle
+            const container = document.createElement('div');
+            container.className = 'annotation-container';
+            container.style.left = x + 'px';
+            container.style.top = y + 'px';
+
+            const input = document.createElement('textarea');
+            input.className = 'annotation-input shadow-sm rounded';
+            // Reset position relative to container
+            input.style.position = 'relative';
+            input.style.left = '0';
+            input.style.top = '0';
+            input.style.fontSize = (data.size) + 'px';
+            input.style.color = data.color;
+            input.style.fontFamily = `"${data.font}", sans-serif`;
+            if (data.bold) input.style.fontWeight = 'bold';
+            if (data.italic) input.style.fontStyle = 'italic';
+
+            input.value = data.text;
+            input.rows = 1;
+            input.style.overflow = 'hidden';
+            input.style.resize = 'none'; // we use custom handle
+
+            if (data.isReplacement) {
+                input.style.backgroundColor = 'white';
+                input.style.opacity = '1';
+                input.style.border = '1px solid #ddd';
+            }
+
+            // Initial size
+            const resize = () => {
+                input.style.height = 'auto';
+                input.style.height = (input.scrollHeight) + 'px';
+                input.style.width = 'auto';
+                // Minimal width based on content or fallback
+                const contentWidth = (input.value.length + 1) + 'ch';
+                input.style.minWidth = contentWidth;
+            };
+
+            // Resize Handle
+            const handle = document.createElement('div');
+            handle.className = 'resize-handle';
+
+            container.appendChild(input);
+            container.appendChild(handle);
+            textLayer.appendChild(container);
+
+            if (autoFocus) {
+                setTimeout(() => {
+                    input.focus();
+                    resize();
+                }, 0);
+            } else {
+                resize();
+            }
+
+            // --- Events ---
+
+            input.addEventListener('input', () => {
+                resize();
+                data.text = input.value;
+            });
+
+            input.addEventListener('focus', () => {
+                activeInput = input;
+                activeInputData = data;
+
+                if (document.getElementById('fontSelect').querySelector(`option[value="${data.font}"]`)) {
+                    document.getElementById('fontSelect').value = data.font;
+                }
+                document.getElementById('fontSizeParams').value = data.size;
+                document.getElementById('textColorParams').value = data.color;
+
+                updateStyleButtons(data.bold, data.italic);
+                // Bring to front
+                container.style.zIndex = 40;
+            });
+
+            input.addEventListener('blur', function () {
+                container.style.zIndex = 20;
+                if (!this.value.trim()) {
+                    annotations[pageNum] = annotations[pageNum].filter(a => a.id !== data.id);
+                    container.remove();
+                    if (data.isReplacement) queueRenderPage(pageNum);
+                }
+            });
+
+            // DRAG Logic
+            let isDragging = false;
+            let startX, startY;
+
+            container.addEventListener('mousedown', (e) => {
+                if (e.target === handle) return; // Allow resizing
+                // Right click handled separately
+                if (e.button !== 0) return;
+
+                // Allow text selection inside textarea if clicking inside
+                if (e.target === input) {
+                    // if we want to allow drag only on border/padding, we check e.target
+                    // But textarea fills container. 
+                    // Let's allow drag if holding CTRL or clicking on edge?
+                    // Standard behavior: text input = select text. 
+                    // Let's implement drag ONLY if not focused? Or add a drag handle?
+                    // User said "move position". Usually this implies dragging.
+                    // Let's allow dragging if we click on the very edge or if user holds Alt/Ctrl? 
+                    // Or just make it draggable if not editing text.
+                    // Actually, if we use a "move tool" logic or just rely on a drag handle.
+                    // Simpler approach: Allow dragging if we click and hold on the container, 
+                    // but if we click quickly it focuses.
+                    // Let's use a small "drag handle" area or just enable drag when mouse down on container border?
+                    // Let's implement simple Drag-and-Drop 
+
+                    // IMPORTANT: Textarea absorbs events. 
+                    // We can add a "drag bar" or just use the container padding if any.
+                    // But user wants "position adjustment".
+
+                    // Let's try: If user mousedowns on the textarea, we wait a bit?
+                    // No, standard UX: Click = Focus/Edit. Click+Hold+Move = Drag? 
+                    // Or separate Move Mode?
+
+                    // Let's make the container draggable when holding CTRL or clicking outside text area (rare).
+                    // Better: Add a move cursor area on top/left?
+                    // Simplest: Drag works if element is NOT focused? No.
+
+                    // Let's allow dragging by clicking on the CONTAINER border if possible, 
+                    // or just enable drag if holding mouse down and moving. 
+                    // But standard text selection interferes.
+
+                    // Let's add a small drag handle icon or strip above the input when focused?
+                    // Or just make the whole thing draggable. If user selects text, they select text.
+                    // If they drag the BOX, they move it.
+
+                    if (e.target === input) {
+                        // If clicking on text, we probably want to edit/select.
+                        // Let's allow drag via a modifier key (e.g. CTRL) OR
+                        // Add a specialized logic: 
+                        // Check if cursor is "move".
+                        // We'll add a 'move' cursor to the container edge.
+                    }
+                }
+
+                isDragging = true;
+                startX = e.clientX - container.offsetLeft;
+                startY = e.clientY - container.offsetTop;
+                // e.preventDefault(); // This prevents focus!
+            });
+
+            // To make dragging easier, let's assume we drag the container.
+            // But textarea fills it.
+            // Let's just listen to mousemove on window if isDragging
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                const newX = e.clientX - startX;
+                const newY = e.clientY - startY;
+                container.style.left = newX + 'px';
+                container.style.top = newY + 'px';
+                data.x = newX;
+                data.y = newY;
+            });
+
+            window.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
+
+            // RESIZE via Handle
+            let isResizing = false;
+            handle.addEventListener('mousedown', (e) => {
+                isResizing = true;
+                e.preventDefault();
+                e.stopPropagation();
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isResizing) return;
+                // Calculate new width/height based on mouse pos relative to container top-left
+                // Actually we just change font size? User asked for "resize box".
+                // In PDF text annotations, usually resizing box changes wrapping width.
+                // But our current implementation uses no-wrap / auto-width based on text.
+                // If user wants to "resize", maybe they mean Font Size? 
+                // Or maybe they want fixed width with wrapping?
+                // The request says "Resize box". 
+                // Let's implement Fixed Width resizing.
+
+                const rect = container.getBoundingClientRect();
+                const w = e.clientX - rect.left;
+                // const h = e.clientY - rect.top; // Height is usually auto for text
+
+                if (w > 50) {
+                    input.style.width = w + 'px';
+                    input.style.whiteSpace = 'pre-wrap'; // enable wrap
+                    input.style.minWidth = '50px';
+                }
+            });
+
+            window.addEventListener('mouseup', () => {
+                isResizing = false;
+            });
+
+            // CONTEXT MENU (Right Click)
+            container.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                showContextMenu(e.clientX, e.clientY, data);
+            });
+        }
+
+        // Context Menu UI
+        function showContextMenu(x, y, data) {
+            // Remove existing
+            const existing = document.getElementById('customCtxMenu');
+            if (existing) existing.remove();
+
+            const menu = document.createElement('div');
+            menu.id = 'customCtxMenu';
+            menu.className = 'absolute bg-white shadow-lg rounded-lg border border-gray-200 py-1 z-50';
+            menu.style.left = x + 'px';
+            menu.style.top = y + 'px';
+
+            const item = document.createElement('button');
+            item.className = 'w-full text-left px-4 py-2 hover:bg-gray-100 text-sm text-gray-700 flex items-center gap-2';
+            item.innerHTML = '<i class="fas fa-copy"></i> สำเนา (Copy)';
+            item.onclick = () => {
+                // Duplicate logic
+                const id = Date.now().toString();
+                // Offset slightly
+                const newData = {
+                    ...data,
+                    id: id,
+                    x: data.x + 20,
+                    y: data.y + 20
+                };
+                annotations[pageNum].push(newData);
+                createInputAt(newData.x, newData.y, newData, true);
+                menu.remove();
+            };
+
+            menu.appendChild(item);
+            document.body.appendChild(menu);
+
+            // Close on click outside
+            const closer = () => {
+                menu.remove();
+                document.removeEventListener('click', closer);
+            };
+            setTimeout(() => document.addEventListener('click', closer), 0);
+        }
+
+        function updateStyleButtons(bold, italic) {
+            const btnBold = document.getElementById('btnBold');
+            const btnItalic = document.getElementById('btnItalic');
+
+            if (bold) btnBold.classList.add('bg-gray-300', 'text-black');
+            else btnBold.classList.remove('bg-gray-300', 'text-black');
+
+            if (italic) btnItalic.classList.add('bg-gray-300', 'text-black');
+            else btnItalic.classList.remove('bg-gray-300', 'text-black');
+        }
+
+        // Toolbar Actions
+        window.updateFont = (val) => {
+            selectedConfig.font = val;
+            if (activeInput && activeInputData) {
+                activeInput.style.fontFamily = `"${val}", sans-serif`;
+                activeInputData.font = val;
+            }
+        };
+        window.updateFontSize = (val) => {
+            selectedConfig.size = val;
+            if (activeInput && activeInputData) {
+                activeInput.style.fontSize = val + 'px';
+                activeInputData.size = val;
+            }
+        };
+        window.updateColor = (val) => {
+            selectedConfig.color = val;
+            if (activeInput && activeInputData) {
+                activeInput.style.color = val;
+                activeInputData.color = val;
+            }
+        };
+        window.toggleBold = () => {
+            if (activeInput && activeInputData) {
+                activeInputData.bold = !activeInputData.bold;
+                activeInput.style.fontWeight = activeInputData.bold ? 'bold' : 'normal';
+                updateStyleButtons(activeInputData.bold, activeInputData.italic);
+            } else {
+                selectedConfig.bold = !selectedConfig.bold;
+                updateStyleButtons(selectedConfig.bold, selectedConfig.italic);
+            }
+        };
+        window.toggleItalic = () => {
+            if (activeInput && activeInputData) {
+                activeInputData.italic = !activeInputData.italic;
+                activeInput.style.fontStyle = activeInputData.italic ? 'italic' : 'normal';
+                updateStyleButtons(activeInputData.bold, activeInputData.italic);
+            } else {
+                selectedConfig.italic = !selectedConfig.italic;
+                updateStyleButtons(selectedConfig.bold, selectedConfig.italic);
+            }
+        };
+
+        // Text Layer Click (Add New)
+        textLayer.addEventListener('click', function (e) {
+            if (e.target !== textLayer) return;
+            if (activeInput) activeInput.blur();
+            activeInput = null; activeInputData = null;
+            updateStyleButtons(selectedConfig.bold, selectedConfig.italic);
+
+            const rect = textLayer.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const id = Date.now().toString();
+
+            // Default to THSarabun New if available for new text
+            let defaultFont = selectedConfig.font;
+            if (defaultFont === 'NotoSansThai' && availableFonts['THSarabun New']) {
+                defaultFont = 'THSarabun New';
+            }
+
+            const newAnn = {
+                id: id, text: '', x: x, y: y, size: parseInt(selectedConfig.size),
+                color: selectedConfig.color, font: defaultFont,
+                bold: !!selectedConfig.bold, italic: !!selectedConfig.italic
+            };
+            annotations[pageNum].push(newAnn);
+            createInputAt(x, y, newAnn, true);
+        });
+
+        // Work Area Click (Cancel Edit)
+        document.getElementById('workArea').addEventListener('click', function (e) {
+            // Check if user clicked on the gray background (workArea) directly
+            if (e.target === this) {
+                if (activeInput) {
+                    activeInput.blur();
+                }
+                activeInput = null;
+                activeInputData = null;
+                updateStyleButtons(false, false);
+            }
+        });
+
+        function changePage(delta) {
+            activeInput = null; activeInputData = null;
+            if (!pdfDoc) return;
+            const newPage = pageNum + delta;
+            if (newPage >= 1 && newPage <= pdfDoc.numPages) {
+                pageNum = newPage;
+                if (pageRendering) pageNumPending = newPage;
+                else renderPage(newPage);
+            }
+        }
+        function renderAnnotationsLayer() {
+            textLayer.innerHTML = '';
+            const pageData = annotations[pageNum] || [];
+            pageData.forEach(ann => createInputAt(ann.x, ann.y, ann));
+        }
+
+        async function savePDF() {
+            if (!pdfBytes) return;
+            showLoading(true, 'กำลังบันทึกไฟล์...');
+            try {
+                const { PDFDocument, rgb } = PDFLib;
+                const pdf = await PDFDocument.load(pdfBytes);
+                // Fontkit is loaded via UMD script, so it might be attached to window
+                pdf.registerFontkit(window.fontkit);
+
+                // Collect all required fonts (including variants)
+                const usedFonts = new Set();
+
+                // Helper to resolve actual font name based on style
+                const getFontName = (baseName, bold, italic) => {
+                    let name = baseName;
+                    // Try to find a specific font file for the style
+                    // naming convention: Name Bold, Name Italic, Name BoldItalic
+                    // or Name-Bold, etc. But our list_fonts.php returns filenames like "THSarabun Bold" from "THSarabun Bold.ttf"
+
+                    if (bold && italic) {
+                        let check = baseName + ' BoldItalic';
+                        if (availableFonts[check]) return check;
+                        check = baseName + ' Bold Italic';
+                        if (availableFonts[check]) return check;
+                    }
+                    if (bold) {
+                        let check = baseName + ' Bold';
+                        if (availableFonts[check]) return check;
+                    }
+                    if (italic) {
+                        let check = baseName + ' Italic';
+                        if (availableFonts[check]) return check;
+                    }
+                    return baseName;
+                };
+
+                Object.values(annotations).forEach(pageAnns => {
+                    pageAnns.forEach(ann => {
+                        if (ann.text && ann.font) {
+                            const actualFont = getFontName(ann.font, ann.bold, ann.italic);
+                            usedFonts.add(actualFont);
+                            // Also add base just in case
+                            usedFonts.add(ann.font);
+                        }
+                    });
+                });
+
+                const embedMap = {};
+                for (const fontName of usedFonts) {
+                    if (availableFonts[fontName]) {
+                        try {
+                            const res = await fetch(availableFonts[fontName]);
+                            const bytes = await res.arrayBuffer();
+                            const embedded = await pdf.embedFont(bytes);
+                            embedMap[fontName] = embedded;
+                        } catch (e) { console.error('Failed to embed ' + fontName, e); }
+                    }
+                }
+
+                const pages = pdf.getPages();
+                for (let i = 1; i <= pdf.getPageCount(); i++) {
+                    const pageAnus = annotations[i] || [];
+                    if (pageAnus.length === 0) continue;
+                    const page = pages[i - 1];
+                    const { width, height } = page.getSize();
+                    const scaleFactor = 1 / scale;
+
+                    pageAnus.forEach(ann => {
+                        if (!ann.text) return;
+
+                        // Draw white rectangle to hide original text if it's separate replacement
+                        if (ann.isReplacement && ann.originalRect) {
+                            const o = ann.originalRect;
+                            page.drawRectangle({
+                                x: o.x - 2,
+                                y: o.y - (o.h * 0.2),
+                                width: o.w + 4,
+                                height: o.h * 1.2,
+                                color: rgb(1, 1, 1),
+                            });
+                        }
+
+                        const pdfX = ann.x * scaleFactor;
+                        const fontSize = ann.size * scaleFactor;
+                        const pdfY = height - (ann.y * scaleFactor) - fontSize + (fontSize * 0.2);
+
+                        const hexToRgb = (hex) => {
+                            const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+                            return result ? rgb(parseInt(result[1], 16) / 255, parseInt(result[2], 16) / 255, parseInt(result[3], 16) / 255) : rgb(0, 0, 0);
+                        }
+
+                        const resolvedFontName = getFontName(ann.font, ann.bold, ann.italic);
+                        const font = embedMap[resolvedFontName] || embedMap[ann.font] || embedMap['NotoSansThai'];
+
+                        if (font) {
+                            page.drawText(ann.text, { x: pdfX, y: pdfY, size: fontSize, font: font, color: hexToRgb(ann.color) });
+                        }
+                    });
+                }
+                const pdfOut = await pdf.save();
+
+                // Create Blob
+                const blob = new Blob([pdfOut], { type: 'application/pdf' });
+                const outName = "edited-document.pdf";
+
+                // Track & Upload (for history)
+                await App.FileTracker.trackClientFile('pdfedit', blob, outName);
+
+                // Download
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = outName;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                Swal.fire({ icon: 'success', title: 'บันทึกสำเร็จ!', text: 'ไฟล์ PDF ถูกดาวน์โหลดแล้ว', timer: 2000, showConfirmButton: false });
+            } catch (err) { console.error(err); Swal.fire('Error', 'เกิดข้อผิดพลาด: ' + err.message, 'error'); } finally { showLoading(false); }
+        }
+        function showLoading(show, text) {
+            const el = document.getElementById('loadingOverlay');
+            if (show) { el.classList.remove('hidden'); el.classList.add('flex'); if (text) document.getElementById('loadingText').textContent = text; }
+            else { el.classList.add('hidden'); el.classList.remove('flex'); }
+        }
+        window.setTool = (t) => { currentTool = t; };
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แปลง PDF เป็นรูปภาพ | SarapadTool</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Noto Sans Thai"', 'sans-serif'] } } } }</script>
+    <style>
+        body {
+            font-family: 'Noto Sans Thai', sans-serif
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(15px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .animate-fade-in-up {
+            animation: fadeInUp .4s ease-out both
+        }
+
+        /* Full-width on desktop */
+        @media (min-width: 768px) {
+            .tool-container {
+                max-width: 100% !important;
+            }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+    <div id="navbar"></div>
+    <main class="flex-grow">
+        <div class="tool-container max-w-6xl mx-auto px-4 py-8">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="bg-gradient-to-r from-red-500 to-rose-600 p-6 text-white">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                            <i class="fas fa-file-pdf text-2xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-2xl font-bold">แปลง PDF เป็น JPG/PNG</h1>
+                            <p class="text-red-100 text-sm">ประมวลผลบนเบราว์เซอร์ ไม่ต้องอัปโหลด ปลอดภัย 100%</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-8">
+                    <!-- Upload Area -->
+                    <div id="uploadArea"
+                        class="border-2 border-dashed border-gray-300 rounded-2xl p-10 text-center hover:bg-red-50 hover:border-red-300 transition cursor-pointer relative group">
+                        <input type="file" id="pdfInput" accept="application/pdf"
+                            class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                        <div class="pointer-events-none space-y-4">
+                            <div
+                                class="w-20 h-20 bg-red-100 text-red-500 rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform shadow-sm">
+                                <i class="fas fa-file-pdf text-4xl"></i>
+                            </div>
+                            <p class="text-xl font-bold text-gray-700" id="uploadLabel">ลากไฟล์ PDF มาวางที่นี่</p>
+                            <p class="text-gray-500" id="uploadSub">หรือคลิกเพื่อเลือกไฟล์จากเครื่อง</p>
+                            <p class="text-xs text-gray-400">รองรับไฟล์ขนาดใหญ่ ประมวลผลฝั่ง Client</p>
+                        </div>
+                    </div>
+
+                    <!-- Options -->
+                    <div id="optionsArea"
+                        class="hidden mt-8 grid grid-cols-1 md:grid-cols-3 gap-6 bg-gray-50 p-6 rounded-xl border border-gray-200 animate-fade-in-up">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">รูปแบบไฟล์ภาพ</label>
+                            <select id="formatSelect"
+                                class="w-full rounded-xl border-gray-200 shadow-sm focus:border-red-500 focus:ring-2 focus:ring-red-500/20 p-3 text-sm bg-white">
+                                <option value="jpeg">JPG (ขนาดเล็ก)</option>
+                                <option value="png">PNG (คมชัดสูง)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">คุณภาพ (DPI Scale)</label>
+                            <select id="scaleSelect"
+                                class="w-full rounded-xl border-gray-200 shadow-sm focus:border-red-500 focus:ring-2 focus:ring-red-500/20 p-3 text-sm bg-white">
+                                <option value="1">1.0x มาตรฐาน</option>
+                                <option value="1.5">1.5x กลาง</option>
+                                <option value="2" selected>2.0x สูง (แนะนำ)</option>
+                                <option value="3">3.0x สูงมาก</option>
+                            </select>
+                        </div>
+                        <div class="flex items-end">
+                            <button id="convertBtn" onclick="convertPDF()"
+                                class="w-full bg-gradient-to-r from-red-500 to-rose-600 text-white font-bold py-3 px-4 rounded-xl hover:from-red-600 hover:to-rose-700 transition-all shadow-lg shadow-red-500/30 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                                <i class="fas fa-cog" id="convertIcon"></i>
+                                <span id="convertLabel">เริ่มแปลงไฟล์</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Progress -->
+                    <div id="progressArea" class="hidden mt-8">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-semibold text-gray-700" id="progressText">กำลังประมวลผล...</span>
+                            <span class="text-sm font-bold text-red-600" id="progressPercent">0%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                            <div id="progressBar"
+                                class="bg-gradient-to-r from-red-500 to-rose-500 h-3 rounded-full transition-all duration-300"
+                                style="width:0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Results -->
+                    <div id="resultArea" class="hidden mt-10 animate-fade-in-up">
+                        <div
+                            class="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6 pb-4 border-b border-gray-100">
+                            <h3 class="text-xl font-bold text-gray-800 flex items-center gap-2">
+                                <i class="fas fa-images text-red-500"></i> ผลลัพธ์ (<span id="pageCount">0</span> หน้า)
+                            </h3>
+                            <button id="downloadAllBtn" onclick="downloadAllZip()"
+                                class="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold py-2.5 px-6 rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all shadow-md flex items-center gap-2">
+                                <i class="fas fa-file-zipper"></i> ดาวน์โหลดทั้งหมด (.zip)
+                            </button>
+                        </div>
+                        <div id="pagesGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    <div id="footer"></div>
+
+    <script src="js/app.js?v=2"></script>
+    <script>
+        App.renderNavbar('navbar');
+        App.renderFooter('footer');
+
+        // Init History
+        App.History.init('pdf2img');
+
+
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        let currentFile = null;
+        let convertedImages = [];
+
+        document.getElementById('pdfInput').addEventListener('change', function (e) {
+            if (e.target.files.length > 0) {
+                currentFile = e.target.files[0];
+                document.getElementById('optionsArea').classList.remove('hidden');
+                document.getElementById('resultArea').classList.add('hidden');
+                document.getElementById('progressArea').classList.add('hidden');
+                document.getElementById('uploadLabel').textContent = currentFile.name;
+                document.getElementById('uploadSub').textContent = App.formatBytes(currentFile.size);
+                document.getElementById('uploadArea').classList.add('bg-red-50', 'border-red-300');
+            }
+        });
+
+        async function convertPDF() {
+            if (!currentFile) return;
+
+            // Check usage limit
+            if (!(await App.Usage.use('pdf2img'))) return;
+
+            const btn = document.getElementById('convertBtn');
+            btn.disabled = true;
+            document.getElementById('convertIcon').className = 'fas fa-spinner fa-spin';
+            document.getElementById('convertLabel').textContent = 'กำลังแปลง...';
+            document.getElementById('progressArea').classList.remove('hidden');
+            document.getElementById('resultArea').classList.add('hidden');
+            document.getElementById('pagesGrid').innerHTML = '';
+            convertedImages = [];
+
+            try {
+                const arrayBuffer = await currentFile.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument(new Uint8Array(arrayBuffer)).promise;
+                const totalPages = pdf.numPages;
+                const scale = parseFloat(document.getElementById('scaleSelect').value);
+                const format = document.getElementById('formatSelect').value;
+
+                for (let i = 1; i <= totalPages; i++) {
+                    const percent = Math.round(((i - 1) / totalPages) * 100);
+                    document.getElementById('progressBar').style.width = percent + '%';
+                    document.getElementById('progressPercent').textContent = percent + '%';
+                    document.getElementById('progressText').textContent = `กำลังแปลงหน้า ${i} จาก ${totalPages}...`;
+
+                    const page = await pdf.getPage(i);
+                    const viewport = page.getViewport({ scale });
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    canvas.height = viewport.height;
+                    canvas.width = viewport.width;
+                    await page.render({ canvasContext: ctx, viewport }).promise;
+
+                    const imgData = canvas.toDataURL(`image/${format}`, 0.92);
+                    const fileName = `page-${i}.${format === 'jpeg' ? 'jpg' : 'png'}`;
+                    convertedImages.push({ name: fileName, data: imgData.split(',')[1] });
+
+                    const div = document.createElement('div');
+                    div.className = 'group bg-gray-50 rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition';
+                    div.innerHTML = `
+                        <div class="aspect-[3/4] bg-gray-200 relative overflow-hidden">
+                            <img src="${imgData}" class="w-full h-full object-contain absolute inset-0" loading="lazy">
+                        </div>
+                        <div class="p-3 bg-white border-t border-gray-100 flex justify-between items-center">
+                            <span class="text-sm font-semibold text-gray-700">หน้า ${i}</span>
+                            <a href="${imgData}" download="${fileName}" class="text-red-500 hover:text-white bg-red-50 hover:bg-red-500 p-2 rounded-lg transition" title="ดาวน์โหลด"><i class="fas fa-download"></i></a>
+                        </div>`;
+                    document.getElementById('pagesGrid').appendChild(div);
+                }
+
+                document.getElementById('progressBar').style.width = '100%';
+                document.getElementById('progressPercent').textContent = '100%';
+                document.getElementById('progressText').textContent = 'เสร็จสิ้น!';
+                document.getElementById('pageCount').textContent = totalPages;
+                document.getElementById('resultArea').classList.remove('hidden');
+
+                App.Logs.add('แปลง PDF เป็นรูปภาพ', currentFile.size, 0, 'success', totalPages + ' หน้า');
+
+                App.Logs.add('แปลง PDF เป็นรูปภาพ', currentFile.size, 0, 'success', totalPages + ' หน้า');
+            } catch (err) {
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: 'ไม่สามารถอ่านไฟล์ PDF: ' + err.message });
+            } finally {
+                btn.disabled = false;
+                document.getElementById('convertIcon').className = 'fas fa-cog';
+                document.getElementById('convertLabel').textContent = 'เริ่มแปลงไฟล์';
+            }
+        }
+
+        async function downloadAllZip() {
+            if (convertedImages.length === 0) return;
+            const zip = new JSZip();
+            const folder = zip.folder('pdf-images');
+            convertedImages.forEach(img => folder.file(img.name, img.data, { base64: true }));
+            const content = await zip.generateAsync({ type: 'blob' });
+            const zipName = `pdf-images-${Date.now()}.zip`;
+            saveAs(content, zipName);
+
+            // Track & Upload for History
+            App.FileTracker.trackClientFile('pdf2img', content, zipName);
+        }
+
+        // Init History
+        App.History.init('pdf2img');
+    </script>
+</body>
+
+</html>

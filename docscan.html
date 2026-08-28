@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>สแกนเอกสาร | SarapadTool</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Noto Sans Thai"', 'sans-serif'] } } } }</script>
+    <style>
+        body {
+            font-family: 'Noto Sans Thai', sans-serif
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(15px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .animate-fade-in-up {
+            animation: fadeInUp .4s ease-out both
+        }
+
+        #cameraView {
+            width: 100%;
+            max-height: 60vh;
+            object-fit: cover;
+            border-radius: 16px;
+            display: block;
+        }
+
+        #cropCanvas {
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        .crop-overlay {
+            position: absolute;
+            border: 2px solid #22c55e;
+            background: rgba(34, 197, 94, .08);
+            pointer-events: none;
+        }
+
+        .crop-handle {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: #22c55e;
+            border: 2px solid white;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            cursor: nw-resize;
+            pointer-events: all;
+        }
+
+        /* Magnifier */
+        .magnifier {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            border: 3px solid #fff;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border-radius: 50%;
+            pointer-events: none;
+            display: none;
+            overflow: hidden;
+            z-index: 50;
+            background: #000;
+        }
+
+        .magnifier canvas {
+            display: block;
+        }
+
+        /* Sortable */
+        .page-thumb {
+            cursor: grab;
+        }
+
+        .page-thumb.dragging {
+            opacity: 0.5;
+            cursor: grabbing;
+        }
+
+        .drag-over {
+            border-color: #10b981 !important;
+            transform: scale(1.05);
+        }
+
+        .page-thumb {
+            position: relative;
+            flex-shrink: 0;
+            width: 80px;
+            height: 110px;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 2px solid #e5e7eb;
+            background: #f9fafb;
+            transition: .2s;
+        }
+
+        .page-thumb:hover {
+            border-color: #3b82f6;
+        }
+
+        .page-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .page-thumb .del-btn {
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: rgba(239, 68, 68, .9);
+            color: white;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: .15s;
+        }
+
+        .page-thumb:hover .del-btn {
+            opacity: 1;
+        }
+
+        .page-thumb .num-badge {
+            position: absolute;
+            bottom: 3px;
+            left: 3px;
+            background: rgba(0, 0, 0, .6);
+            color: white;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 1px 5px;
+            border-radius: 4px;
+        }
+
+        #rotateSlider {
+            accent-color: #10b981
+        }
+
+        /* Full-width on desktop */
+        @media (min-width: 768px) {
+            .tool-container {
+                max-width: 100% !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+    <div id="navbar"></div>
+    <main class="flex-grow">
+        <div class="tool-container max-w-4xl mx-auto px-4 py-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+
+                <!-- Header -->
+                <div class="bg-gradient-to-r from-emerald-500 to-teal-600 p-5 text-white">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                            <i class="fas fa-camera text-2xl"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h1 class="text-xl font-bold">สแกนเอกสาร</h1>
+                            <p class="text-emerald-100 text-sm">ถ่ายภาพเอกสารด้วยกล้อง ครอบ หมุน แล้วรวมเป็น PDF</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xs text-emerald-200">หน้าที่เพิ่มแล้ว</p>
+                            <p class="text-2xl font-black"><span id="pageCountDisplay">0</span>/<span
+                                    id="pageMaxDisplay">5</span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-4 space-y-4">
+                    <!-- Limit info -->
+                    <div id="limitBanner"
+                        class="bg-emerald-50 border border-emerald-100 rounded-xl p-3 flex items-center gap-2 text-sm text-emerald-700">
+                        <i class="fas fa-info-circle flex-shrink-0"></i>
+                        <span id="limitText">ผู้ใช้ทั่วไป: สแกนได้สูงสุด 5 แผ่น | <a href="login"
+                                class="underline font-semibold">เข้าสู่ระบบ</a> เพื่อสแกนได้ถึง 20 แผ่น</span>
+                    </div>
+
+                    <!-- Camera / Crop area -->
+                    <div id="cameraSection">
+                        <!-- Step indicator -->
+                        <div class="flex gap-2 mb-3">
+                            <div id="stepCam"
+                                class="flex-1 py-2 px-3 rounded-xl bg-emerald-500 text-white font-bold text-xs text-center">
+                                <i class="fas fa-camera mr-1"></i>1. ถ่ายภาพ
+                            </div>
+                            <div id="stepCrop"
+                                class="flex-1 py-2 px-3 rounded-xl bg-gray-100 text-gray-400 font-bold text-xs text-center">
+                                <i class="fas fa-crop-alt mr-1"></i>2. ครอบ/หมุน
+                            </div>
+                            <div id="stepConfirm"
+                                class="flex-1 py-2 px-3 rounded-xl bg-gray-100 text-gray-400 font-bold text-xs text-center">
+                                <i class="fas fa-check mr-1"></i>3. ยืนยัน
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Camera Selection Control (New Position) -->
+                    <div class="mb-4 bg-gray-50 rounded-xl p-4 border border-gray-100">
+                        <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+                            <div class="flex-1">
+                                <label class="block text-xs font-bold text-gray-500 mb-1">
+                                    <i class="fas fa-video text-emerald-500 mr-1"></i> เลือกกล้อง
+                                </label>
+                                <select id="cameraSelect"
+                                    class="w-full rounded-lg border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 p-2 text-sm">
+                                    <option value="">กำลังค้นหา...</option>
+                                </select>
+                            </div>
+                            <div class="flex gap-2 items-end">
+                                <button onclick="startCamera()" id="btnStart"
+                                    class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2 px-6 rounded-lg transition-all shadow-md text-sm h-[38px] flex items-center gap-2">
+                                    <i class="fas fa-camera"></i> เปิดกล้อง
+                                </button>
+                                <button onclick="stopCamera()" id="btnStop"
+                                    class="hidden bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 px-4 rounded-lg transition-all shadow-md text-sm h-[38px] items-center gap-2">
+                                    <i class="fas fa-stop"></i> หยุด
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Camera view -->
+                    <div id="cameraPanel"
+                        class="relative bg-black rounded-2xl overflow-hidden min-h-[300px] flex items-center justify-center">
+                        <video id="cameraView" autoplay playsinline muted
+                            class="hidden w-full h-full object-cover"></video>
+
+                        <!-- Placeholder -->
+                        <div id="cameraPlaceholder" class="text-center p-8 text-gray-500">
+                            <div
+                                class="w-20 h-20 bg-gray-800 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                                <i class="fas fa-camera text-4xl text-gray-600"></i>
+                            </div>
+                            <p>กด "เปิดกล้อง" เพื่อเริ่มถ่ายภาพ</p>
+                        </div>
+
+                        <!-- Camera controls overlay -->
+                        <div id="cameraControls"
+                            class="hidden absolute bottom-4 inset-x-4 flex justify-between items-center z-10">
+                            <div></div>
+                            <button onclick="capturePhoto()"
+                                class="w-16 h-16 bg-white rounded-full shadow-xl flex items-center justify-center hover:scale-105 transition-transform border-4 border-gray-200">
+                                <div class="w-12 h-12 bg-emerald-500 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-camera text-white text-xl"></i>
+                                </div>
+                            </button>
+                            <div></div>
+                        </div>
+                    </div>
+
+                    <!-- Crop Panel -->
+                    <div id="cropPanel" class="hidden space-y-3">
+                        <div class="relative bg-gray-900 rounded-2xl overflow-hidden flex items-center justify-center"
+                            style="min-height:300px; touch-action: none;" id="canvasContainer">
+                            <canvas id="cropCanvas"></canvas>
+                            <div id="magnifier" class="magnifier"><canvas></canvas></div>
+                        </div>
+
+                        <!-- Rotation -->
+                        <div class="bg-gray-50 rounded-xl p-3 border border-gray-200">
+                            <div class="flex justify-between items-center mb-1">
+                                <label class="text-xs font-semibold text-gray-600"><i
+                                        class="fas fa-redo mr-1"></i>หมุนภาพ</label>
+                                <span class="text-xs font-bold text-emerald-600" id="rotateVal">0°</span>
+                            </div>
+                            <input type="range" id="rotateSlider" min="-180" max="180" value="0" step="1"
+                                class="w-full cursor-pointer" oninput="onRotate(this.value)">
+                            <div class="flex justify-center gap-2 mt-2">
+                                <button onclick="quickRotate(-90)"
+                                    class="text-xs bg-white border rounded-lg px-3 py-1 hover:bg-gray-50 font-semibold text-gray-600"><i
+                                        class="fas fa-undo mr-1"></i>-90°</button>
+                                <button onclick="quickRotate(0)"
+                                    class="text-xs bg-white border rounded-lg px-3 py-1 hover:bg-gray-50 font-semibold text-gray-600"><i
+                                        class="fas fa-circle mr-1"></i>รีเซ็ต</button>
+                                <button onclick="quickRotate(90)"
+                                    class="text-xs bg-white border rounded-lg px-3 py-1 hover:bg-gray-50 font-semibold text-gray-600"><i
+                                        class="fas fa-redo mr-1"></i>+90°</button>
+                            </div>
+                        </div>
+
+                        <!-- Crop actions -->
+                        <div class="flex gap-2">
+                            <button onclick="retakePhoto()"
+                                class="flex-1 bg-gray-100 text-gray-700 font-bold py-2.5 rounded-xl hover:bg-gray-200 transition text-sm">
+                                <i class="fas fa-redo mr-1"></i>ถ่ายใหม่
+                            </button>
+                            <button onclick="confirmCrop()"
+                                class="flex-2 flex-grow-[2] bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold py-2.5 rounded-xl hover:from-emerald-600 hover:to-teal-700 transition shadow-lg text-sm">
+                                <i class="fas fa-check mr-1"></i>ยืนยันและเพิ่มหน้า
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Upload from file fallback -->
+                    <div class="mt-3 text-center">
+                        <label
+                            class="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-emerald-600 cursor-pointer transition font-semibold">
+                            <i class="fas fa-image"></i>
+                            <span>หรือเลือกรูปภาพจากไฟล์</span>
+                            <input type="file" id="fileInput" accept="image/*" class="hidden"
+                                onchange="loadImageFile(this)">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Pages Queue -->
+                <div id="pagesSection" class="hidden animate-fade-in-up">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="font-bold text-gray-700"><i
+                                class="fas fa-layer-group mr-2 text-emerald-500"></i>หน้าที่สแกนแล้ว (<span
+                                id="pageCount2">0</span> หน้า)</h3>
+                        <button onclick="clearAllPages()"
+                            class="text-xs text-red-500 hover:text-red-700 font-semibold transition">
+                            <i class="fas fa-trash mr-1"></i>ลบทั้งหมด
+                        </button>
+                    </div>
+                    <p class="text-xs text-gray-400 mb-2"><i
+                            class="fas fa-hand-pointer mr-1"></i>กดค้างที่รูปเพื่อลากย้ายลำดับ</p>
+                    <div id="pageList" class="flex gap-3 overflow-x-auto pb-4 flex-wrap"></div>
+                </div>
+
+                <!-- Export Button -->
+                <div id="exportSection" class="hidden animate-fade-in-up">
+                    <button onclick="exportPDF()" id="exportBtn"
+                        class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold py-4 rounded-xl hover:from-emerald-600 hover:to-teal-700 transition-all shadow-lg shadow-emerald-500/30 flex items-center justify-center gap-2 text-lg">
+                        <i class="fas fa-file-pdf" id="exportIcon"></i>
+                        <span id="exportLabel">สร้างไฟล์ PDF</span>
+                    </button>
+                </div>
+
+                <!-- Result -->
+                <div id="resultArea" class="hidden animate-fade-in-up">
+                    <div
+                        class="bg-green-50 border border-green-200 rounded-2xl p-5 flex flex-col sm:flex-row items-center gap-4">
+                        <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-check text-xl text-green-600"></i>
+                        </div>
+                        <div class="flex-1 text-center sm:text-left">
+                            <h3 class="font-bold text-gray-800">สร้าง PDF สำเร็จ!</h3>
+                            <p class="text-sm text-gray-500" id="resultSummary">-</p>
+                        </div>
+                        <div class="flex gap-2 flex-shrink-0">
+                            <a id="downloadBtn" href="#" download
+                                class="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold py-2.5 px-5 rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all shadow flex items-center gap-2 text-sm">
+                                <i class="fas fa-download"></i> ดาวน์โหลด
+                            </a>
+                            <button onclick="clearAllPages()"
+                                class="bg-white border text-gray-600 font-bold py-2.5 px-4 rounded-xl hover:bg-gray-50 transition-all text-sm"><i
+                                    class="fas fa-redo"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        </div>
+    </main>
+    <div id="footer"></div>
+
+    <!-- Hidden canvas for capture -->
+    <canvas id="captureCanvas" class="hidden"></canvas>
+
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="js/app.js?v=2"></script>
+    <script>
+        App.renderNavbar('navbar');
+        App.renderFooter('footer');
+
+        const user = App.Auth.getCurrentUser();
+        const MAX_PAGES = user ? 20 : 5;
+        document.getElementById('pageMaxDisplay').textContent = MAX_PAGES;
+
+        if (user) {
+            document.getElementById('limitText').textContent = 'สมาชิก: สแกนได้สูงสุด 20 แผ่น';
+            document.getElementById('limitBanner').className = 'bg-green-50 border border-green-100 rounded-xl p-3 flex items-center gap-2 text-sm text-green-700';
+        }
+
+        // ─── State ──────────────────────────────────────────────────
+        let stream = null;
+        let capturedDataUrl = null;
+        let pages = []; // array of dataURL strings
+        let rotationDeg = 0;
+
+        // Camera State
+        let currentDeviceId = '';
+        let devices = [];
+
+        // Crop state
+        let cropX = 0, cropY = 0, cropW = 0, cropH = 0;
+        let isDragging = false, dragHandle = null;
+        let dragStartX = 0, dragStartY = 0;
+        let cropStartX = 0, cropStartY = 0, cropStartW = 0, cropStartH = 0;
+        let canvasScale = 1; // display scale vs actual image
+
+        const cropCanvas = document.getElementById('cropCanvas');
+        const cropCtx = cropCanvas.getContext('2d');
+        let cropImage = new Image();
+        const magnifier = document.getElementById('magnifier');
+        const magCtx = magnifier.querySelector('canvas').getContext('2d');
+
+        // ─── Camera ─────────────────────────────────────────────────
+        async function loadCameras() {
+            try {
+                // Check support
+                if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+                    throw new Error("Browser not supported");
+                }
+                const deviceInfos = await navigator.mediaDevices.enumerateDevices();
+                devices = deviceInfos.filter(d => d.kind === 'videoinput');
+
+                const sel = document.getElementById('cameraSelect');
+                sel.innerHTML = '';
+
+                if (devices.length) {
+                    devices.forEach((d, i) => {
+                        const opt = document.createElement('option');
+                        opt.value = d.deviceId;
+                        opt.textContent = d.label || `Camera ${i + 1}`;
+                        sel.appendChild(opt);
+                    });
+
+                    // Prefer back camera
+                    const back = devices.find(d => /back|rear|environment/i.test(d.label));
+                    if (back) sel.value = back.deviceId;
+                } else {
+                    sel.innerHTML = '<option value="">No camera found</option>';
+                }
+            } catch (e) {
+                console.error(e);
+                document.getElementById('cameraSelect').innerHTML = '<option value="">Error finding camera</option>';
+            }
+        }
+
+        // Auto load cameras on init
+        loadCameras();
+
+        async function startCamera() {
+            // Stop existing
+            stopCamera(false);
+
+            const deviceId = document.getElementById('cameraSelect').value;
+            const constraints = {
+                video: {
+                    width: { ideal: 1920 },
+                    height: { ideal: 1080 },
+                    deviceId: deviceId ? { exact: deviceId } : undefined,
+                    facingMode: deviceId ? undefined : 'environment'
+                },
+                audio: false
+            };
+
+            try {
+                stream = await navigator.mediaDevices.getUserMedia(constraints);
+                const video = document.getElementById('cameraView');
+                video.srcObject = stream;
+                video.classList.remove('hidden');
+
+                document.getElementById('cameraPlaceholder').classList.add('hidden');
+                document.getElementById('cameraControls').classList.remove('hidden');
+                document.getElementById('btnStart').classList.add('hidden');
+                document.getElementById('btnStop').classList.remove('hidden');
+                document.getElementById('btnStop').classList.add('flex');
+
+                setStep(1);
+            } catch (e) {
+                Swal.fire({ icon: 'error', title: 'ไม่สามารถเปิดกล้องได้', text: e.message });
+            }
+        }
+
+        function stopCamera(resetUI = true) {
+            if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+            const video = document.getElementById('cameraView');
+            video.srcObject = null;
+
+            if (resetUI) {
+                video.classList.add('hidden');
+                document.getElementById('cameraPlaceholder').classList.remove('hidden');
+                document.getElementById('cameraControls').classList.add('hidden');
+                document.getElementById('btnStart').classList.remove('hidden');
+                document.getElementById('btnStop').classList.add('hidden');
+                document.getElementById('btnStop').classList.remove('flex');
+            }
+        }
+
+        function capturePhoto() {
+            const video = document.getElementById('cameraView');
+            if (video.videoWidth === 0) return;
+
+            const canvas = document.getElementById('captureCanvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            capturedDataUrl = canvas.toDataURL('image/jpeg', 0.95);
+            stopCamera(); // Stop camera after capture
+            openCropPanel(capturedDataUrl);
+        }
+
+        function loadImageFile(input) {
+            if (!input.files.length) return;
+            const reader = new FileReader();
+            reader.onload = e => { capturedDataUrl = e.target.result; openCropPanel(capturedDataUrl); };
+            reader.readAsDataURL(input.files[0]);
+            input.value = '';
+        }
+
+        // ─── Crop Panel ──────────────────────────────────────────────
+        function openCropPanel(dataUrl) {
+            document.getElementById('cameraPanel').classList.add('hidden');
+            document.getElementById('cropPanel').classList.remove('hidden');
+            setStep(2);
+            rotationDeg = 0;
+            document.getElementById('rotateSlider').value = 0;
+            document.getElementById('rotateVal').textContent = '0°';
+
+            cropImage = new Image();
+            cropImage.onload = () => {
+                initCropCanvas();
+            };
+            cropImage.src = dataUrl;
+        }
+
+        function initCropCanvas() {
+            const container = cropCanvas.parentElement;
+            const maxW = container.clientWidth - 16;
+            const maxH = Math.min(window.innerHeight * 0.5, 400);
+
+            // Compute display size with rotation
+            const rad = rotationDeg * Math.PI / 180;
+            const rotW = Math.abs(cropImage.width * Math.cos(rad)) + Math.abs(cropImage.height * Math.sin(rad));
+            const rotH = Math.abs(cropImage.width * Math.sin(rad)) + Math.abs(cropImage.height * Math.cos(rad));
+
+            canvasScale = Math.min(maxW / rotW, maxH / rotH, 1);
+            cropCanvas.width = Math.round(rotW * canvasScale);
+            cropCanvas.height = Math.round(rotH * canvasScale);
+
+            // Init crop rect to full image
+            cropX = 0; cropY = 0; cropW = cropCanvas.width; cropH = cropCanvas.height;
+            drawCrop();
+        }
+
+        function drawCrop() {
+            const ctx = cropCtx;
+            ctx.clearRect(0, 0, cropCanvas.width, cropCanvas.height);
+
+            // Draw rotated image
+            ctx.save();
+            ctx.translate(cropCanvas.width / 2, cropCanvas.height / 2);
+            ctx.rotate(rotationDeg * Math.PI / 180);
+            ctx.drawImage(cropImage, -cropImage.width * canvasScale / 2, -cropImage.height * canvasScale / 2, cropImage.width * canvasScale, cropImage.height * canvasScale);
+            ctx.restore();
+
+            // Dim outside crop
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            ctx.fillRect(0, 0, cropCanvas.width, cropY);
+            ctx.fillRect(0, cropY + cropH, cropCanvas.width, cropCanvas.height - cropY - cropH);
+            ctx.fillRect(0, cropY, cropX, cropH);
+            ctx.fillRect(cropX + cropW, cropY, cropCanvas.width - cropX - cropW, cropH);
+
+            // Crop border
+            ctx.strokeStyle = '#22c55e';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(cropX, cropY, cropW, cropH);
+
+            // Grid lines (rule of thirds)
+            ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+            ctx.lineWidth = 1;
+            for (let i = 1; i < 3; i++) {
+                ctx.beginPath(); ctx.moveTo(cropX + cropW * i / 3, cropY); ctx.lineTo(cropX + cropW * i / 3, cropY + cropH); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(cropX, cropY + cropH * i / 3); ctx.lineTo(cropX + cropW, cropY + cropH * i / 3); ctx.stroke();
+            }
+
+            // Corner handles
+            const hs = 8;
+            ctx.fillStyle = '#22c55e';
+            [[cropX, cropY], [cropX + cropW, cropY], [cropX, cropY + cropH], [cropX + cropW, cropY + cropH]].forEach(([x, y]) => {
+                ctx.beginPath(); ctx.arc(x, y, hs, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = 'white'; ctx.lineWidth = 2; ctx.stroke();
+            });
+            // Edge handles
+            ctx.fillStyle = '#22c55e';
+            [[cropX + cropW / 2, cropY], [cropX + cropW / 2, cropY + cropH], [cropX, cropY + cropH / 2], [cropX + cropW, cropY + cropH / 2]].forEach(([x, y]) => {
+                ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = 'white'; ctx.lineWidth = 2; ctx.stroke();
+            });
+        }
+
+        // Crop interaction
+        function getHandle(x, y) {
+            const hs = 14;
+            const handles = [
+                { name: 'tl', x: cropX, y: cropY }, { name: 'tr', x: cropX + cropW, y: cropY },
+                { name: 'bl', x: cropX, y: cropY + cropH }, { name: 'br', x: cropX + cropW, y: cropY + cropH },
+                { name: 't', x: cropX + cropW / 2, y: cropY }, { name: 'b', x: cropX + cropW / 2, y: cropY + cropH },
+                { name: 'l', x: cropX, y: cropY + cropH / 2 }, { name: 'r', x: cropX + cropW, y: cropY + cropH / 2 },
+            ];
+            return handles.find(h => Math.abs(h.x - x) < hs && Math.abs(h.y - y) < hs) || null;
+        }
+
+        function getCanvasPos(e) {
+            const rect = cropCanvas.getBoundingClientRect();
+            const scl = cropCanvas.width / rect.width;
+            const src = e.touches ? e.touches[0] : e;
+            return { x: (src.clientX - rect.left) * scl, y: (src.clientY - rect.top) * scl, clientX: src.clientX, clientY: src.clientY };
+        }
+
+        function updateMagnifier(cx, cy, clientX, clientY) {
+            // cx, cy are in cropCanvas coordinates
+            // We need to map this back to the ROTATED image source coords
+
+            // Re-render ONLY the magnifier content
+            const mSize = 120;
+            const mCanvas = magnifier.querySelector('canvas');
+            mCanvas.width = mSize;
+            mCanvas.height = mSize;
+            const mCtx = mCanvas.getContext('2d');
+
+            // Fill background
+            mCtx.fillStyle = '#111';
+            mCtx.fillRect(0, 0, mSize, mSize);
+
+            // Draw portion of rotated image
+            // We have cropImage (raw), rotationDeg.
+            // But cropCanvas currently holds the *rotated* view scaled.
+
+            // To be accurate, we should sample from the cropCanvas or (better) the temp rotated canvas if we had it.
+            // Sampling from cropCanvas is easiest since it's already what the user sees.
+
+            const zoom = 2; // 2x magnification
+            const sourceSize = mSize / zoom;
+
+            // Draw from cropCanvas into magnifier
+            mCtx.drawImage(cropCanvas,
+                cx - sourceSize / 2, cy - sourceSize / 2, sourceSize, sourceSize,
+                0, 0, mSize, mSize
+            );
+
+            // Draw Crosshair
+            mCtx.strokeStyle = 'rgba(34, 197, 94, 0.8)'; // Emerald
+            mCtx.lineWidth = 1;
+            mCtx.beginPath();
+            mCtx.moveTo(mSize / 2, 0); mCtx.lineTo(mSize / 2, mSize);
+            mCtx.moveTo(0, mSize / 2); mCtx.lineTo(mSize / 2 + mSize, mSize / 2); // fix line length
+            mCtx.stroke();
+
+            // Position the magnifier bubble near cursor but not under finger
+            // clientX/Y are page/viewport coordinates
+            const containerRect = document.getElementById('canvasContainer').getBoundingClientRect();
+            const relX = clientX - containerRect.left;
+            const relY = clientY - containerRect.top;
+
+            magnifier.style.left = (relX - 60) + 'px';
+            magnifier.style.top = (relY - 140) + 'px'; // Move up
+            magnifier.style.display = 'block';
+        }
+
+        function onPointerDown(e) {
+            e.preventDefault();
+            const { x, y } = getCanvasPos(e);
+            const h = getHandle(x, y);
+            if (h) { dragHandle = h.name; }
+            else if (x >= cropX && x <= cropX + cropW && y >= cropY && y <= cropY + cropH) { dragHandle = 'move'; }
+            else { dragHandle = 'new'; cropX = x; cropY = y; cropW = 0; cropH = 0; }
+            isDragging = true;
+            dragStartX = x; dragStartY = y;
+            cropStartX = cropX; cropStartY = cropY; cropStartW = cropW; cropStartH = cropH;
+        }
+
+        function onPointerMove(e) {
+            if (!isDragging) return;
+            e.preventDefault();
+            const { x, y } = getCanvasPos(e);
+            const dx = x - dragStartX, dy = y - dragStartY;
+            const W = cropCanvas.width, H = cropCanvas.height;
+
+            if (dragHandle === 'move') {
+                cropX = Math.max(0, Math.min(W - cropW, cropStartX + dx));
+                cropY = Math.max(0, Math.min(H - cropH, cropStartY + dy));
+            } else if (dragHandle === 'new') {
+                cropX = Math.min(dragStartX, x); cropY = Math.min(dragStartY, y);
+                cropW = Math.abs(dx); cropH = Math.abs(dy);
+            } else {
+                let nx = cropStartX, ny = cropStartY, nw = cropStartW, nh = cropStartH;
+                if (dragHandle.includes('l')) { nx = cropStartX + dx; nw = cropStartW - dx; }
+                if (dragHandle.includes('r')) { nw = cropStartW + dx; }
+                if (dragHandle.includes('t')) { ny = cropStartY + dy; nh = cropStartH - dy; }
+                if (dragHandle.includes('b')) { nh = cropStartH + dy; }
+                if (nw > 20) { cropX = nx; cropW = nw; }
+                if (nh > 20) { cropY = ny; cropH = nh; }
+            }
+            drawCrop();
+
+            // Update Magnifier focus point
+            // Focus on the active handle or center of crop if moving?
+            // User requested: "zoom position when moving through image". 
+            // So wherever the touch is.
+            updateMagnifier(x, y, e.touches ? e.touches[0].clientX : e.clientX, e.touches ? e.touches[0].clientY : e.clientY);
+        }
+
+        function onPointerUp(e) {
+            isDragging = false;
+            dragHandle = null;
+            magnifier.style.display = 'none'; // Hide magnifier
+            if (cropW < 20 || cropH < 20) { cropX = 0; cropY = 0; cropW = cropCanvas.width; cropH = cropCanvas.height; drawCrop(); }
+        }
+
+        cropCanvas.addEventListener('mousedown', onPointerDown);
+        cropCanvas.addEventListener('mousemove', onPointerMove);
+        cropCanvas.addEventListener('mouseup', onPointerUp);
+        cropCanvas.addEventListener('touchstart', onPointerDown, { passive: false });
+        cropCanvas.addEventListener('touchmove', onPointerMove, { passive: false });
+        cropCanvas.addEventListener('touchend', onPointerUp);
+
+        function onRotate(val) {
+            rotationDeg = parseInt(val);
+            document.getElementById('rotateVal').textContent = val + '°';
+            initCropCanvas();
+        }
+
+        function quickRotate(deg) {
+            if (deg === 0) { rotationDeg = 0; }
+            else { rotationDeg = ((rotationDeg + deg) % 360); }
+            document.getElementById('rotateSlider').value = rotationDeg;
+            document.getElementById('rotateVal').textContent = rotationDeg + '°';
+            initCropCanvas();
+        }
+
+        function retakePhoto() {
+            document.getElementById('cropPanel').classList.add('hidden');
+            document.getElementById('cameraPanel').classList.remove('hidden');
+            setStep(1);
+            if (!stream) startCamera();
+        }
+
+        function confirmCrop() {
+            if (pages.length >= MAX_PAGES) {
+                Swal.fire({ icon: 'warning', title: `สแกนได้สูงสุด ${MAX_PAGES} แผ่น`, text: user ? '' : 'เข้าสู่ระบบเพื่อสแกนได้ถึง 20 แผ่น' });
+                return;
+            }
+
+            // Render final cropped+rotated image
+            const outCanvas = document.createElement('canvas');
+            // Crop region in canvas coords → map back to image coords
+            const rad = rotationDeg * Math.PI / 180;
+            const rotW = Math.abs(cropImage.width * Math.cos(rad)) + Math.abs(cropImage.height * Math.sin(rad));
+            const rotH = Math.abs(cropImage.width * Math.sin(rad)) + Math.abs(cropImage.height * Math.cos(rad));
+
+            // Draw full rotated image at 1:1 scale, then extract crop
+            const tmpCanvas = document.createElement('canvas');
+            tmpCanvas.width = rotW; tmpCanvas.height = rotH;
+            const tmpCtx = tmpCanvas.getContext('2d');
+            tmpCtx.translate(rotW / 2, rotH / 2);
+            tmpCtx.rotate(rad);
+            // High quality smoothing
+            tmpCtx.imageSmoothingEnabled = true;
+            tmpCtx.imageSmoothingQuality = 'high';
+            tmpCtx.drawImage(cropImage, -cropImage.width / 2, -cropImage.height / 2);
+
+            // Scale crop coords back to full resolution
+            const scl = 1 / canvasScale;
+            const cx = cropX * scl, cy = cropY * scl, cw = cropW * scl, ch = cropH * scl;
+
+            outCanvas.width = Math.round(cw);
+            outCanvas.height = Math.round(ch);
+            outCanvas.getContext('2d').drawImage(tmpCanvas, cx, cy, cw, ch, 0, 0, cw, ch);
+
+            const dataUrl = outCanvas.toDataURL('image/jpeg', 0.92);
+            pages.push(dataUrl);
+            renderPageList();
+            updatePageCount();
+
+            // Go back to camera
+            document.getElementById('cropPanel').classList.add('hidden');
+            document.getElementById('cameraPanel').classList.remove('hidden');
+            setStep(1);
+            if (!stream) {
+                // Try to resume camera
+                startCamera();
+            }
+        }
+
+        // ─── Page List ───────────────────────────────────────────────
+        function renderPageList() {
+            const list = document.getElementById('pageList');
+            list.innerHTML = '';
+            pages.forEach((url, i) => {
+                const div = document.createElement('div');
+                div.className = 'page-thumb';
+                div.dataset.index = i;
+                div.innerHTML = `<img src="${url}" alt="หน้า ${i + 1}"><div class="del-btn" onclick="deletePage(${i})"><i class="fas fa-times"></i></div><div class="num-badge">${i + 1}</div>`;
+
+                // Add Drag Events
+                div.draggable = true;
+                div.addEventListener('dragstart', handleDragStart);
+                div.addEventListener('dragover', handleDragOver);
+                div.addEventListener('dragenter', handleDragEnter);
+                div.addEventListener('dragleave', handleDragLeave);
+                div.addEventListener('drop', handleDrop);
+                div.addEventListener('dragend', handleDragEnd);
+
+                // Touch events for mobile
+                div.addEventListener('touchstart', handleTouchStart, { passive: false });
+                div.addEventListener('touchmove', handleTouchMove, { passive: false });
+                div.addEventListener('touchend', handleTouchEnd);
+
+                list.appendChild(div);
+            });
+            document.getElementById('pagesSection').classList.toggle('hidden', pages.length === 0);
+            document.getElementById('exportSection').classList.toggle('hidden', pages.length === 0);
+            document.getElementById('resultArea').classList.add('hidden');
+        }
+
+        // ─── Drag & Drop Reorder (Desktop + Mobile) ────────────────
+        let dragSrcEl = null;
+
+        function handleDragStart(e) {
+            dragSrcEl = this;
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/html', this.innerHTML);
+            this.classList.add('dragging');
+        }
+
+        function handleDragOver(e) {
+            if (e.preventDefault) e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            return false;
+        }
+
+        function handleDragEnter(e) {
+            this.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            this.classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            if (e.stopPropagation) e.stopPropagation();
+            if (dragSrcEl !== this) {
+                const srcIdx = parseInt(dragSrcEl.dataset.index);
+                const destIdx = parseInt(this.dataset.index);
+
+                // Move item in array
+                const item = pages[srcIdx];
+                pages.splice(srcIdx, 1);
+                pages.splice(destIdx, 0, item);
+
+                renderPageList();
+            }
+            return false;
+        }
+
+        function handleDragEnd(e) {
+            this.classList.remove('dragging');
+            document.querySelectorAll('.page-thumb').forEach(col => col.classList.remove('drag-over'));
+        }
+
+        // Mobile Touch Reorder
+        let touchTimer = null;
+        let touchItem = null;
+        let isTouchDragging = false;
+
+        function handleTouchStart(e) {
+            const touch = e.touches[0];
+            touchItem = this;
+
+            // Long press logic
+            touchTimer = setTimeout(() => {
+                isTouchDragging = true;
+                touchItem.classList.add('dragging');
+                // Could verify pattern here
+                if (navigator.vibrate) navigator.vibrate(50);
+            }, 500);
+        }
+
+        function handleTouchMove(e) {
+            if (!isTouchDragging) {
+                clearTimeout(touchTimer);
+                return;
+            }
+            e.preventDefault(); // prevent scroll
+
+            const touch = e.touches[0];
+            const target = document.elementFromPoint(touch.clientX, touch.clientY);
+            const closest = target ? target.closest('.page-thumb') : null;
+
+            document.querySelectorAll('.page-thumb').forEach(el => el.classList.remove('drag-over'));
+            if (closest && closest !== touchItem) {
+                closest.classList.add('drag-over');
+            }
+        }
+
+        function handleTouchEnd(e) {
+            clearTimeout(touchTimer);
+            if (isTouchDragging) {
+                isTouchDragging = false;
+                touchItem.classList.remove('dragging');
+
+                const touch = e.changedTouches[0];
+                const target = document.elementFromPoint(touch.clientX, touch.clientY);
+                const closest = target ? target.closest('.page-thumb') : null;
+
+                if (closest && closest !== touchItem) {
+                    const srcIdx = parseInt(touchItem.dataset.index);
+                    const destIdx = parseInt(closest.dataset.index);
+                    const item = pages[srcIdx];
+                    pages.splice(srcIdx, 1);
+                    pages.splice(destIdx, 0, item);
+                    renderPageList();
+                } else {
+                    document.querySelectorAll('.page-thumb').forEach(el => el.classList.remove('drag-over'));
+                }
+            }
+            touchItem = null;
+        }
+
+        function deletePage(i) {
+            pages.splice(i, 1);
+            renderPageList();
+            updatePageCount();
+        }
+
+        function clearAllPages() {
+            Swal.fire({ icon: 'question', title: 'ลบทั้งหมด?', text: 'ต้องการลบหน้าที่สแกนทั้งหมดและเริ่มใหม่?', showCancelButton: true, confirmButtonText: 'ลบทั้งหมด', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#ef4444' })
+                .then(r => { if (r.isConfirmed) { pages = []; renderPageList(); updatePageCount(); document.getElementById('resultArea').classList.add('hidden'); } });
+        }
+
+        function updatePageCount() {
+            document.getElementById('pageCountDisplay').textContent = pages.length;
+            document.getElementById('pageCount2').textContent = pages.length;
+        }
+
+        // ─── Export PDF ──────────────────────────────────────────────
+        async function exportPDF() {
+            if (!pages.length) return;
+            if (!(await App.Usage.use('docscan'))) return;
+
+            const btn = document.getElementById('exportBtn');
+            btn.disabled = true;
+            document.getElementById('exportIcon').className = 'fas fa-spinner fa-spin';
+            document.getElementById('exportLabel').textContent = 'กำลังสร้าง PDF...';
+
+            try {
+                const pdfDoc = await PDFLib.PDFDocument.create();
+                for (let i = 0; i < pages.length; i++) {
+                    const imgBytes = await fetch(pages[i]).then(r => r.arrayBuffer());
+                    const img = await pdfDoc.embedJpg(imgBytes);
+                    const { width, height } = img.scale(1);
+                    // A4 size: 595 x 842 pt — fit image into A4
+                    const a4w = 595, a4h = 842;
+                    const scale = Math.min(a4w / width, a4h / height);
+                    const dw = width * scale, dh = height * scale;
+                    const page = pdfDoc.addPage([a4w, a4h]);
+                    page.drawImage(img, { x: (a4w - dw) / 2, y: (a4h - dh) / 2, width: dw, height: dh });
+                }
+
+                const outBytes = await pdfDoc.save();
+                const blob = new Blob([outBytes], { type: 'application/pdf' });
+                const outName = 'scanned_' + new Date().toISOString().slice(0, 10) + '.pdf';
+
+                document.getElementById('downloadBtn').href = URL.createObjectURL(blob);
+                document.getElementById('downloadBtn').download = outName;
+                document.getElementById('resultSummary').textContent = `${pages.length} หน้า → ${outName} (${App.formatBytes(outBytes.byteLength)})`;
+                document.getElementById('resultSummary').textContent = `${pages.length} หน้า → ${outName} (${App.formatBytes(outBytes.byteLength)})`;
+                document.getElementById('resultArea').classList.remove('hidden');
+
+                App.Logs.add('สแกนเอกสาร', pages.length, outBytes.byteLength, 'success', outName);
+
+                // Track History
+                App.FileTracker.trackClientFile('docscan', blob, outName);
+            } catch (err) {
+                console.error(err);
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message });
+            } finally {
+                btn.disabled = false;
+                document.getElementById('exportIcon').className = 'fas fa-file-pdf';
+                document.getElementById('exportLabel').textContent = 'สร้างไฟล์ PDF';
+            }
+        }
+
+        // ─── Step indicator ──────────────────────────────────────────
+        function setStep(n) {
+            const steps = ['stepCam', 'stepCrop', 'stepConfirm'];
+            steps.forEach((id, i) => {
+                const el = document.getElementById(id);
+                if (i < n) {
+                    el.className = 'flex-1 py-2 px-3 rounded-xl bg-emerald-500 text-white font-bold text-xs text-center';
+                } else {
+                    el.className = 'flex-1 py-2 px-3 rounded-xl bg-gray-100 text-gray-400 font-bold text-xs text-center';
+                }
+            });
+        }
+
+        // Init History
+        App.History.init('docscan');
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>รวม / แยก PDF | SarapadTool</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Noto Sans Thai"', 'sans-serif'] } } } }</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>if (typeof pdfjsLib !== 'undefined') pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';</script>
+    <style>
+        body {
+            font-family: 'Noto Sans Thai', sans-serif
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(15px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .animate-fade-in-up {
+            animation: fadeInUp .4s ease-out both
+        }
+
+        /* Page Thumbnail Card */
+        .page-thumb-card {
+            position: relative;
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: all 0.2s;
+            cursor: grab;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .page-thumb-card:hover {
+            border-color: #3b82f6;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(59, 130, 246, 0.15);
+        }
+
+        .page-thumb-card canvas {
+            width: 100%;
+            height: auto;
+            display: block;
+            pointer-events: none;
+            /* Let clicks pass to card */
+        }
+
+        .page-thumb-card .page-num {
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 2px 8px;
+            font-size: 11px;
+            border-radius: 99px;
+            position: absolute;
+            bottom: 6px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-weight: 600;
+        }
+
+        .page-thumb-card .delete-btn {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 24px;
+            height: 24px;
+            background: #ef4444;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            cursor: pointer;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            z-index: 10;
+            transition: transform 0.1s;
+        }
+
+        .page-thumb-card .delete-btn:hover {
+            transform: scale(1.1);
+            background: #dc2626;
+        }
+
+        /* Dragging States */
+        .page-thumb-card.dragging {
+            opacity: 0.5;
+            border-style: dashed;
+            cursor: grabbing;
+        }
+
+        .page-thumb-card.drag-over {
+            border-color: #10b981;
+            transform: scale(1.05);
+        }
+
+        /* Bounce Animation for Mobile Float */
+        @keyframes bounceUp {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.08) translateY(-5px);
+                box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            }
+
+            100% {
+                transform: scale(1.05) translateY(-5px);
+                box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            }
+        }
+
+        .page-thumb-card.floating {
+            animation: bounceUp 0.3s forwards;
+            z-index: 50;
+            border-color: #3b82f6;
+        }
+
+        /* Preview Modal */
+        #previewModal {
+            transition: opacity 0.3s;
+        }
+
+        #previewModal.hidden {
+            pointer-events: none;
+            opacity: 0;
+        }
+
+        /* Full-width on desktop */
+        @media (min-width: 768px) {
+            .tool-container {
+                max-width: 100% !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+    <div id="navbar"></div>
+    <main class="flex-grow">
+        <div class="tool-container max-w-4xl mx-auto px-4 py-8">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+
+                <div class="bg-gradient-to-r from-blue-500 to-indigo-600 p-6 text-white">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                            <i class="fas fa-object-group text-2xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-2xl font-bold">รวม / แยก PDF</h1>
+                            <p class="text-blue-100 text-sm">รวมหลายไฟล์ PDF หรือแยกหน้าออกจาก PDF ในเบราว์เซอร์</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-6">
+                    <!-- Tabs -->
+                    <div class="flex gap-2 mb-6 bg-gray-100 p-1 rounded-xl">
+                        <button id="tabMerge" onclick="switchMode('merge')"
+                            class="flex-1 py-2.5 px-4 rounded-lg font-bold text-sm transition-all bg-white text-blue-600 shadow-sm">
+                            <i class="fas fa-layer-group mr-2"></i>รวมไฟล์ PDF
+                        </button>
+                        <button id="tabSplit" onclick="switchMode('split')"
+                            class="flex-1 py-2.5 px-4 rounded-lg font-bold text-sm transition-all text-gray-500 hover:text-gray-700">
+                            <i class="fas fa-cut mr-2"></i>แยกหน้า PDF
+                        </button>
+                    </div>
+
+                    <!-- MERGE -->
+                    <div id="mergeMode">
+                        <div id="limitInfo"
+                            class="mb-4 bg-blue-50 border border-blue-100 rounded-xl p-3 flex items-center gap-2 text-sm text-blue-700">
+                            <i class="fas fa-info-circle"></i>
+                            <span id="limitText">ผู้ใช้ทั่วไป: เพิ่มได้สูงสุด 5 ไฟล์ | <a href="login"
+                                    class="underline font-semibold">เข้าสู่ระบบ</a> เพื่อเพิ่มได้ถึง 10 ไฟล์</span>
+                        </div>
+                        <div
+                            class="border-2 border-dashed border-gray-300 rounded-2xl p-8 text-center hover:bg-blue-50 hover:border-blue-300 transition cursor-pointer relative group mb-4">
+                            <input type="file" id="mergeInput" accept=".pdf" multiple
+                                class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                            <div class="pointer-events-none space-y-2">
+                                <div
+                                    class="w-16 h-16 bg-blue-100 text-blue-500 rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+                                    <i class="fas fa-file-pdf text-3xl"></i>
+                                </div>
+                                <p class="font-bold text-gray-700">คลิกหรือลากไฟล์ PDF มาวางที่นี่</p>
+                                <p class="text-sm text-gray-400">เลือกได้หลายไฟล์พร้อมกัน</p>
+                            </div>
+                        </div>
+                        <div id="mergeFileList" class="hidden mb-4 animate-fade-in-up">
+                            <div class="flex justify-between items-center mb-2">
+                                <h3 class="font-bold text-gray-700">ไฟล์ที่เลือก (<span id="fileCount">0</span>/<span
+                                        id="fileMax">5</span>)</h3>
+                                <button onclick="clearMergeFiles()"
+                                    class="text-xs text-red-500 hover:text-red-700 font-semibold"><i
+                                        class="fas fa-trash mr-1"></i>ล้างทั้งหมด</button>
+                            </div>
+                            <div id="fileListItems" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+                        </div>
+                        <button id="mergeBtn" onclick="mergePDFs()"
+                            class="hidden w-full bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold py-3.5 rounded-xl hover:from-blue-600 hover:to-indigo-700 transition-all shadow-lg flex items-center justify-center gap-2">
+                            <i class="fas fa-layer-group" id="mergeIcon"></i><span id="mergeLabel">รวมไฟล์ PDF</span>
+                        </button>
+                    </div>
+
+                    <!-- SPLIT -->
+                    <div id="splitMode" class="hidden">
+                        <div class="border-2 border-dashed border-gray-300 rounded-2xl p-8 text-center hover:bg-blue-50 hover:border-blue-300 transition cursor-pointer relative group mb-4"
+                            id="splitDropZone">
+                            <input type="file" id="splitInput" accept=".pdf"
+                                class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                            <div class="pointer-events-none space-y-2">
+                                <div
+                                    class="w-16 h-16 bg-indigo-100 text-indigo-500 rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+                                    <i class="fas fa-file-pdf text-3xl"></i>
+                                </div>
+                                <p class="font-bold text-gray-700" id="splitLabel">คลิกหรือลากไฟล์ PDF มาวางที่นี่</p>
+                                <p class="text-sm text-gray-400">เลือกไฟล์ PDF ที่ต้องการแยกหน้า</p>
+                            </div>
+                        </div>
+                        <div id="splitOptions" class="hidden animate-fade-in-up space-y-4">
+                            <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4">
+                                <p class="font-semibold text-indigo-800 mb-1"><i class="fas fa-file-pdf mr-2"></i><span
+                                        id="splitFileName">file.pdf</span></p>
+                                <p class="text-sm text-indigo-600">จำนวนหน้าทั้งหมด: <strong id="totalPages">0</strong>
+                                    หน้า</p>
+                            </div>
+                            <div class="flex gap-2 bg-gray-100 p-1 rounded-xl">
+                                <button id="subTabPages" onclick="switchSplitMode('pages')"
+                                    class="flex-1 py-2 px-3 rounded-lg font-bold text-sm transition-all bg-white text-indigo-600 shadow-sm">
+                                    <i class="fas fa-list mr-1"></i>เลือกรายหน้า
+                                </button>
+                                <button id="subTabRange" onclick="switchSplitMode('range')"
+                                    class="flex-1 py-2 px-3 rounded-lg font-bold text-sm transition-all text-gray-500 hover:text-gray-700">
+                                    <i class="fas fa-arrows-alt-h mr-1"></i>เลือกช่วงหน้า
+                                </button>
+                            </div>
+                            <div id="pagesMode">
+                                <div class="flex justify-between items-center mb-2">
+                                    <p class="text-sm text-gray-500">
+                                        <i class="fas fa-mouse-pointer mr-1"></i>คลิกเพื่อดูภาพขยาย | ลากเพื่อย้าย | กด
+                                        <span class="text-red-500 font-bold">X</span> เพื่อลบ
+                                    </p>
+                                    <button onclick="resetPagesList()"
+                                        class="text-xs text-blue-600 hover:text-blue-800 font-semibold">
+                                        <i class="fas fa-undo mr-1"></i>รีเซ็ตทั้งหมด
+                                    </button>
+                                </div>
+                                <div id="pageGrid"
+                                    class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 p-4 bg-gray-50 rounded-xl border border-gray-100 max-h-[60vh] overflow-y-auto">
+                                    <!-- Thumbnails will be rendered here -->
+                                </div>
+                                <p class="text-xs text-gray-400 mt-2 text-center">แตะค้างไว้ 2 วินาทีเพื่อย้ายตำแหน่ง
+                                    (มือถือ)</p>
+                                <p class="text-xs text-gray-400 mt-1 text-right">จำนวนหน้า: <span id="currentPagesCount"
+                                        class="font-bold text-indigo-600">0</span> หน้า</p>
+                            </div>
+                            <div id="rangeMode" class="hidden">
+                                <p class="text-sm text-gray-500 mb-3">ระบุช่วงหน้าที่ต้องการ <strong
+                                        class="text-blue-600">เก็บไว้</strong></p>
+                                <div class="flex items-center gap-3">
+                                    <div class="flex-1">
+                                        <label
+                                            class="text-xs font-semibold text-gray-600 mb-1 block">หน้าเริ่มต้น</label>
+                                        <input type="number" id="rangeFrom" min="1" value="1"
+                                            class="w-full border border-gray-200 rounded-xl p-3 text-center font-bold text-lg focus:border-indigo-400 focus:ring-2 focus:ring-indigo-200 outline-none">
+                                    </div>
+                                    <div class="text-gray-400 font-bold mt-5">ถึง</div>
+                                    <div class="flex-1">
+                                        <label
+                                            class="text-xs font-semibold text-gray-600 mb-1 block">หน้าสุดท้าย</label>
+                                        <input type="number" id="rangeTo" min="1" value="1"
+                                            class="w-full border border-gray-200 rounded-xl p-3 text-center font-bold text-lg focus:border-indigo-400 focus:ring-2 focus:ring-indigo-200 outline-none">
+                                    </div>
+                                </div>
+                            </div>
+                            <button id="splitBtn" onclick="splitPDF()"
+                                class="w-full bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold py-3.5 rounded-xl hover:from-blue-600 hover:to-indigo-700 transition-all shadow-lg flex items-center justify-center gap-2">
+                                <i class="fas fa-cut" id="splitIcon"></i><span id="splitBtnLabel">แยกหน้า PDF</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Progress -->
+                    <div id="progressArea" class="hidden mt-4">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-semibold text-gray-700" id="progressText">กำลังประมวลผล...</span>
+                            <span class="text-sm font-bold text-blue-600" id="progressPct">0%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                            <div id="progressBar"
+                                class="bg-gradient-to-r from-blue-500 to-indigo-500 h-3 rounded-full transition-all duration-500"
+                                style="width:0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Result -->
+                    <div id="resultArea" class="hidden mt-4 animate-fade-in-up">
+                        <div
+                            class="bg-green-50 border border-green-200 rounded-2xl p-5 flex flex-col sm:flex-row items-center gap-4">
+                            <div
+                                class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-check text-xl text-green-600"></i>
+                            </div>
+                            <div class="flex-1 text-center sm:text-left">
+                                <h3 class="font-bold text-gray-800">สำเร็จ!</h3>
+                                <p class="text-sm text-gray-500" id="resultSummary">-</p>
+                            </div>
+                            <div class="flex gap-2 flex-shrink-0">
+                                <a id="downloadBtn" href="#" download
+                                    class="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold py-2.5 px-5 rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all shadow flex items-center gap-2 text-sm">
+                                    <i class="fas fa-download"></i> ดาวน์โหลด
+                                </a>
+                                <button onclick="resetAll()"
+                                    class="bg-white border text-gray-600 font-bold py-2.5 px-4 rounded-xl hover:bg-gray-50 transition-all text-sm"><i
+                                        class="fas fa-redo"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Preview Modal -->
+    <div id="previewModal"
+        class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div
+            class="relative bg-white rounded-xl overflow-hidden max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl">
+            <div class="flex justify-between items-center p-4 border-b">
+                <h3 class="font-bold text-lg"><i class="fas fa-eye mr-2 text-blue-500"></i>ตัวอย่างหน้า <span
+                        id="previewPageNum"></span></h3>
+                <button onclick="closePreview()"
+                    class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="flex-1 overflow-auto p-4 bg-gray-100 flex items-center justify-center">
+                <canvas id="previewCanvas" class="shadow-lg max-w-full"></canvas>
+            </div>
+        </div>
+    </div>
+    <div id="footer"></div>
+
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="js/app.js?v=2"></script>
+    <script>
+        App.renderNavbar('navbar');
+        App.renderFooter('footer');
+
+        // Initialize State
+        let mergeFiles = [];
+        let splitFile = null;
+        let splitFileBytes = null;
+        let pdfDocProxy = null; // pdf.js document
+        let pagesList = []; // Array of { originalIndex: number } to track order and existence
+        let splitSubMode = 'pages';
+
+        const user = App.Auth.getCurrentUser();
+        const MAX_FILES = user ? 10 : 5;
+        document.getElementById('fileMax').textContent = MAX_FILES;
+        if (user) {
+            document.getElementById('limitText').textContent = 'สมาชิก: เพิ่มได้สูงสุด 10 ไฟล์ต่อการรวม 1 ครั้ง';
+            document.getElementById('limitInfo').className = 'mb-4 bg-green-50 border border-green-100 rounded-xl p-3 flex items-center gap-2 text-sm text-green-700';
+        }
+
+        function switchMode(m) {
+            mode = m;
+            ['mergeMode', 'splitMode'].forEach(id => document.getElementById(id).classList.add('hidden'));
+            document.getElementById(m + 'Mode').classList.remove('hidden');
+            document.getElementById('tabMerge').className = m === 'merge' ? 'flex-1 py-2.5 px-4 rounded-lg font-bold text-sm transition-all bg-white text-blue-600 shadow-sm' : 'flex-1 py-2.5 px-4 rounded-lg font-bold text-sm transition-all text-gray-500 hover:text-gray-700';
+            document.getElementById('tabSplit').className = m === 'split' ? 'flex-1 py-2.5 px-4 rounded-lg font-bold text-sm transition-all bg-white text-blue-600 shadow-sm' : 'flex-1 py-2.5 px-4 rounded-lg font-bold text-sm transition-all text-gray-500 hover:text-gray-700';
+            resetResult();
+        }
+
+        function switchSplitMode(m) {
+            splitSubMode = m;
+            document.getElementById('pagesMode').classList.toggle('hidden', m !== 'pages');
+            document.getElementById('rangeMode').classList.toggle('hidden', m !== 'range');
+            document.getElementById('subTabPages').className = m === 'pages' ? 'flex-1 py-2 px-3 rounded-lg font-bold text-sm transition-all bg-white text-indigo-600 shadow-sm' : 'flex-1 py-2 px-3 rounded-lg font-bold text-sm transition-all text-gray-500 hover:text-gray-700';
+            document.getElementById('subTabRange').className = m === 'range' ? 'flex-1 py-2 px-3 rounded-lg font-bold text-sm transition-all bg-white text-indigo-600 shadow-sm' : 'flex-1 py-2 px-3 rounded-lg font-bold text-sm transition-all text-gray-500 hover:text-gray-700';
+        }
+
+        // Merge Logic
+        document.getElementById('mergeInput').addEventListener('change', function (e) {
+            Array.from(e.target.files).forEach(f => {
+                if (!f.name.toLowerCase().endsWith('.pdf')) return;
+                if (mergeFiles.length >= MAX_FILES) { Swal.fire({ icon: 'warning', title: `เพิ่มได้สูงสุด ${MAX_FILES} ไฟล์`, text: user ? '' : 'เข้าสู่ระบบเพื่อเพิ่มได้ถึง 10 ไฟล์' }); return; }
+                mergeFiles.push(f);
+            });
+            renderMergeList(); this.value = '';
+        });
+
+        function renderMergeList() {
+            const list = document.getElementById('fileListItems');
+            list.innerHTML = '';
+            mergeFiles.forEach((f, i) => {
+                const div = document.createElement('div');
+                div.className = 'flex items-center gap-3 bg-gray-50 rounded-xl p-3 border border-gray-100';
+                div.innerHTML = `<div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0 text-blue-500 font-bold text-sm">${i + 1}</div><div class="flex-1 min-w-0"><p class="font-semibold text-sm text-gray-800 truncate">${f.name}</p><p class="text-xs text-gray-400">${App.formatBytes(f.size)}</p></div><button onclick="removeMergeFile(${i})" class="w-7 h-7 rounded-lg bg-red-50 text-red-400 hover:bg-red-100 hover:text-red-600 transition flex items-center justify-center flex-shrink-0"><i class="fas fa-times text-xs"></i></button>`;
+                list.appendChild(div);
+            });
+            document.getElementById('fileCount').textContent = mergeFiles.length;
+            document.getElementById('mergeFileList').classList.toggle('hidden', mergeFiles.length === 0);
+            document.getElementById('mergeBtn').classList.toggle('hidden', mergeFiles.length < 2);
+        }
+
+        function removeMergeFile(i) { mergeFiles.splice(i, 1); renderMergeList(); }
+        function clearMergeFiles() { mergeFiles = []; renderMergeList(); }
+
+        async function mergePDFs() {
+            if (mergeFiles.length < 2) return;
+            if (!(await App.Usage.use('pdfmerge'))) return;
+            const btn = document.getElementById('mergeBtn');
+            btn.disabled = true;
+            document.getElementById('mergeIcon').className = 'fas fa-spinner fa-spin';
+            document.getElementById('mergeLabel').textContent = 'กำลังรวมไฟล์...';
+            document.getElementById('progressArea').classList.remove('hidden');
+            resetResult();
+            const setP = (p, t) => { document.getElementById('progressBar').style.width = p + '%'; document.getElementById('progressPct').textContent = p + '%'; document.getElementById('progressText').textContent = t; };
+            try {
+                const merged = await PDFLib.PDFDocument.create();
+                for (let i = 0; i < mergeFiles.length; i++) {
+                    setP(Math.round((i / mergeFiles.length) * 90), `กำลังรวมไฟล์ ${i + 1}/${mergeFiles.length}...`);
+                    const doc = await PDFLib.PDFDocument.load(await mergeFiles[i].arrayBuffer(), { ignoreEncryption: true });
+                    const pages = await merged.copyPages(doc, doc.getPageIndices());
+                    pages.forEach(p => merged.addPage(p));
+                }
+                setP(95, 'กำลังสร้างไฟล์...');
+                const outBytes = await merged.save();
+                const blob = new Blob([outBytes], { type: 'application/pdf' });
+                const outName = 'merged_' + Date.now() + '.pdf';
+                setP(100, 'เสร็จสิ้น!');
+                document.getElementById('downloadBtn').href = URL.createObjectURL(blob);
+                document.getElementById('downloadBtn').download = outName;
+                document.getElementById('resultSummary').textContent = `รวม ${mergeFiles.length} ไฟล์ → ${merged.getPageCount()} หน้า (${App.formatBytes(outBytes.byteLength)})`;
+                document.getElementById('resultArea').classList.remove('hidden');
+                App.Logs.add('รวม PDF', mergeFiles.reduce((s, f) => s + f.size, 0), outBytes.byteLength, 'success', outName);
+
+                // Track History
+                App.FileTracker.trackClientFile('pdfmergesplit', blob, outName);
+            } catch (err) { Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message }); }
+            finally { btn.disabled = false; document.getElementById('mergeIcon').className = 'fas fa-layer-group'; document.getElementById('mergeLabel').textContent = 'รวมไฟล์ PDF'; }
+        }
+
+        // Split Logic
+        document.getElementById('splitInput').addEventListener('change', async function (e) {
+            if (!e.target.files.length) return;
+            splitFile = e.target.files[0];
+            document.getElementById('splitLabel').textContent = splitFile.name;
+            document.getElementById('splitFileName').textContent = splitFile.name;
+
+            try {
+                splitFileBytes = await splitFile.arrayBuffer();
+
+                // Load for rendering
+                const loadingTask = pdfjsLib.getDocument(new Uint8Array(splitFileBytes));
+                pdfDocProxy = await loadingTask.promise;
+
+                // Initialize page list (0 to N-1)
+                const total = pdfDocProxy.numPages;
+                pagesList = Array.from({ length: total }, (_, i) => ({ originalIndex: i }));
+
+                document.getElementById('totalPages').textContent = total;
+                document.getElementById('rangeTo').value = total;
+                document.getElementById('rangeFrom').max = total;
+                document.getElementById('rangeTo').max = total;
+
+                document.getElementById('splitOptions').classList.remove('hidden');
+                document.getElementById('splitDropZone').classList.add('bg-blue-50', 'border-blue-300');
+
+                renderPageGrid();
+            } catch (err) {
+                console.error(err);
+                Swal.fire({ icon: 'error', title: 'ไม่สามารถอ่านไฟล์ PDF', text: err.message });
+            }
+        });
+
+        async function renderPageGrid() {
+            const grid = document.getElementById('pageGrid');
+            grid.innerHTML = '';
+
+            for (let i = 0; i < pagesList.length; i++) {
+                const pageData = pagesList[i];
+                // Thumb wrapper
+                const card = document.createElement('div');
+                card.className = 'page-thumb-card';
+                card.dataset.index = i; // Current index in `pagesList`
+
+                // Delete Button
+                const btnDel = document.createElement('div');
+                btnDel.className = 'delete-btn';
+                btnDel.innerHTML = '<i class="fas fa-times"></i>';
+                btnDel.title = 'ลบหน้านี้';
+                btnDel.onclick = (e) => { e.stopPropagation(); deletePage(i); };
+                card.appendChild(btnDel);
+
+                // Canvas for thumbnail
+                const canvas = document.createElement('canvas');
+                card.appendChild(canvas);
+
+                // Page Num Badge
+                const badge = document.createElement('div');
+                badge.className = 'page-num';
+                badge.textContent = `หน้า ${pageData.originalIndex + 1}`;
+                card.appendChild(badge);
+
+                // Click to Preview
+                card.onclick = () => openPreview(i);
+
+                // Add Drag Events
+                card.draggable = true;
+                card.addEventListener('dragstart', handleGridDragStart);
+                card.addEventListener('dragover', handleGridDragOver);
+                card.addEventListener('drop', handleGridDrop);
+                card.addEventListener('dragend', handleGridDragEnd);
+
+                // Mobile Touch Events
+                card.addEventListener('touchstart', handleGridTouchStart, { passive: false });
+                card.addEventListener('touchmove', handleGridTouchMove, { passive: false });
+                card.addEventListener('touchend', handleGridTouchEnd);
+
+                grid.appendChild(card);
+
+                // Async Render Thumbnail
+                renderThumbnailToCanvas(pageData.originalIndex + 1, canvas);
+            }
+            document.getElementById('currentPagesCount').textContent = pagesList.length;
+        }
+
+        async function renderThumbnailToCanvas(pageNum, canvas) {
+            try {
+                const page = await pdfDocProxy.getPage(pageNum);
+                const viewport = page.getViewport({ scale: 0.3 }); // Small thumb
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                const ctx = canvas.getContext('2d');
+                await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+            } catch (e) { console.warn("Thumb render err:", e); }
+        }
+
+        function deletePage(index) {
+            pagesList.splice(index, 1);
+            renderPageGrid();
+        }
+
+        function resetPagesList() {
+            if (!pdfDocProxy) return;
+            const total = pdfDocProxy.numPages;
+            pagesList = Array.from({ length: total }, (_, i) => ({ originalIndex: i }));
+            renderPageGrid();
+        }
+
+        // Preview Modal
+        async function openPreview(listIndex) {
+            const modal = document.getElementById('previewModal');
+            const canvas = document.getElementById('previewCanvas');
+            const ctx = canvas.getContext('2d');
+            const pageData = pagesList[listIndex];
+
+            modal.classList.remove('hidden');
+            document.getElementById('previewPageNum').textContent = pageData.originalIndex + 1;
+
+            // Render High Res
+            try {
+                const page = await pdfDocProxy.getPage(pageData.originalIndex + 1);
+                const viewport = page.getViewport({ scale: 1.5 });
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+            } catch (e) { }
+        }
+
+        function closePreview() {
+            document.getElementById('previewModal').classList.add('hidden');
+        }
+
+        // --- DND Logic ---
+        let dragSrcIndex = -1;
+
+        function handleGridDragStart(e) {
+            dragSrcIndex = parseInt(this.dataset.index);
+            e.dataTransfer.effectAllowed = 'move';
+            this.classList.add('dragging');
+        }
+        function handleGridDragOver(e) {
+            if (e.preventDefault) e.preventDefault();
+            this.classList.add('drag-over');
+            return false;
+        }
+        function handleGridDragEnd(e) {
+            this.classList.remove('dragging');
+            document.querySelectorAll('.page-thumb-card').forEach(c => c.classList.remove('drag-over'));
+        }
+        function handleGridDrop(e) {
+            e.stopPropagation();
+            const destIndex = parseInt(this.dataset.index);
+            if (dragSrcIndex !== destIndex && dragSrcIndex > -1) {
+                const item = pagesList[dragSrcIndex];
+                pagesList.splice(dragSrcIndex, 1);
+                pagesList.splice(destIndex, 0, item);
+                renderPageGrid();
+            }
+            return false;
+        }
+        // Mobile Touch (Long Press) Logic
+        let touchTimer = null;
+        let touchEl = null;
+        let isFloatDragging = false;
+        let touchStartX = 0, touchStartY = 0;
+        let cardRect = null;
+        let initialTouchX = 0, initialTouchY = 0;
+
+        function handleGridTouchStart(e) {
+            if (e.touches.length > 1) return;
+            touchEl = this;
+            const touch = e.touches[0];
+            initialTouchX = touch.clientX;
+            initialTouchY = touch.clientY;
+
+            touchTimer = setTimeout(() => {
+                isFloatDragging = true;
+                if (navigator.vibrate) navigator.vibrate(50);
+
+                // Promote to floating
+                cardRect = touchEl.getBoundingClientRect();
+                touchEl.classList.add('floating');
+
+                // Set fixed position to current location to start smoothly
+                touchEl.style.width = cardRect.width + 'px';
+                touchEl.style.height = cardRect.height + 'px';
+                touchEl.style.left = cardRect.left + 'px';
+                touchEl.style.top = cardRect.top + 'px';
+                touchEl.style.position = 'fixed';
+                touchEl.style.zIndex = '100';
+                touchEl.style.pointerEvents = 'none'; // Allow elementFromPoint to see through
+
+                // Create a placeholder to keep layout stable
+                const placeholder = document.createElement('div');
+                placeholder.id = 'drag-placeholder';
+                placeholder.className = 'rounded-xl border-2 border-dashed border-gray-300 bg-gray-100';
+                placeholder.style.width = cardRect.width + 'px';
+                placeholder.style.height = cardRect.height + 'px';
+                touchEl.parentNode.insertBefore(placeholder, touchEl);
+
+            }, 2000);
+        }
+
+        function handleGridTouchMove(e) {
+            if (!isFloatDragging) {
+                // Cancel if user scrolls/moves significantly before 2s
+                const touch = e.touches[0];
+                if (Math.abs(touch.clientX - initialTouchX) > 10 || Math.abs(touch.clientY - initialTouchY) > 10) {
+                    clearTimeout(touchTimer);
+                }
+                return;
+            }
+            e.preventDefault(); // Prevent scroll while dragging
+
+            const touch = e.touches[0];
+
+            // Move the card
+            // We want the card center to follow touch or keep relative offset? 
+            // Relative offset logic:
+            const items = document.querySelectorAll('.page-thumb-card');
+
+            // Update position
+            // Simple follow: center on finger
+            touchEl.style.left = (touch.clientX - cardRect.width / 2) + 'px';
+            touchEl.style.top = (touch.clientY - cardRect.height / 2) + 'px';
+
+            // Detect drop target
+            const target = document.elementFromPoint(touch.clientX, touch.clientY);
+            const dropTarget = target ? target.closest('.page-thumb-card') : null;
+
+            document.querySelectorAll('.page-thumb-card').forEach(c => c.classList.remove('drag-over'));
+            if (dropTarget && dropTarget !== touchEl && dropTarget.id !== 'drag-placeholder') {
+                dropTarget.classList.add('drag-over');
+            }
+        }
+
+        function handleGridTouchEnd(e) {
+            clearTimeout(touchTimer);
+            if (isFloatDragging) {
+                isFloatDragging = false;
+                touchEl.classList.remove('floating');
+
+                // Reset Styles
+                touchEl.style.position = '';
+                touchEl.style.width = '';
+                touchEl.style.height = '';
+                touchEl.style.left = '';
+                touchEl.style.top = '';
+                touchEl.style.zIndex = '';
+                touchEl.style.pointerEvents = '';
+
+                // Remove placeholder
+                const placeholder = document.getElementById('drag-placeholder');
+                if (placeholder) placeholder.remove();
+
+                // Find drop target from last touch position
+                const touch = e.changedTouches[0];
+                const target = document.elementFromPoint(touch.clientX, touch.clientY);
+                const dropTarget = target ? target.closest('.page-thumb-card') : null;
+
+                if (dropTarget && dropTarget !== touchEl) {
+                    const srcIdx = parseInt(touchEl.dataset.index);
+                    const destIdx = parseInt(dropTarget.dataset.index);
+
+                    const item = pagesList[srcIdx];
+                    pagesList.splice(srcIdx, 1);
+                    pagesList.splice(destIdx, 0, item);
+                    renderPageGrid();
+                } else {
+                    document.querySelectorAll('.page-thumb-card').forEach(c => c.classList.remove('drag-over'));
+                }
+            }
+            touchEl = null;
+        }
+
+        async function splitPDF() {
+            if (!splitFile) return;
+            if (!(await App.Usage.use('pdfsplit'))) return;
+            const btn = document.getElementById('splitBtn');
+            btn.disabled = true;
+            document.getElementById('splitIcon').className = 'fas fa-spinner fa-spin';
+            document.getElementById('splitBtnLabel').textContent = 'กำลังแยกหน้า...';
+            document.getElementById('progressArea').classList.remove('hidden');
+            resetResult();
+            const setP = (p, t) => { document.getElementById('progressBar').style.width = p + '%'; document.getElementById('progressPct').textContent = p + '%'; document.getElementById('progressText').textContent = t; };
+            try {
+                setP(20, 'กำลังอ่านไฟล์...');
+                const srcDoc = await PDFLib.PDFDocument.load(await splitFile.arrayBuffer(), { ignoreEncryption: true });
+                let keepIndices = [];
+
+                if (splitSubMode === 'pages') {
+                    // Use the pagesList which reflects reordering and deletion
+                    if (pagesList.length === 0) { Swal.fire({ icon: 'warning', title: 'ต้องเหลืออย่างน้อย 1 หน้า' }); return; }
+                    keepIndices = pagesList.map(p => p.originalIndex);
+                } else {
+                    const from = Math.max(1, parseInt(document.getElementById('rangeFrom').value) || 1);
+                    const to = Math.min(srcDoc.getPageCount(), parseInt(document.getElementById('rangeTo').value) || srcDoc.getPageCount());
+                    if (from > to) { Swal.fire({ icon: 'warning', title: 'ช่วงหน้าไม่ถูกต้อง' }); return; }
+                    for (let i = from - 1; i < to; i++) keepIndices.push(i);
+                }
+
+                if (!keepIndices.length) { Swal.fire({ icon: 'warning', title: 'ต้องเลือกอย่างน้อย 1 หน้า' }); return; }
+
+                setP(50, 'กำลังสร้างไฟล์ใหม่...');
+                const newDoc = await PDFLib.PDFDocument.create();
+
+                // Copy pages one by one to respect order (PDFLib copyPages might return filtered but we want exact sequence with duplicates enabled if logic allowed, though here indices are unique per set but order changes)
+                // Actually copyPages takes array of indices. If keyIndices = [2, 0, 1] it will copy in that order.
+                const pages = await newDoc.copyPages(srcDoc, keepIndices);
+                pages.forEach(p => newDoc.addPage(p));
+
+                setP(90, 'กำลังบันทึก...');
+                const outBytes = await newDoc.save();
+                const blob = new Blob([outBytes], { type: 'application/pdf' });
+                const outName = splitFile.name.replace('.pdf', `_edited.pdf`);
+                setP(100, 'เสร็จสิ้น!');
+                document.getElementById('downloadBtn').href = URL.createObjectURL(blob);
+                document.getElementById('downloadBtn').download = outName;
+                document.getElementById('resultSummary').textContent = `สร้าง PDF ใหม่ ${pages.length} หน้า (${App.formatBytes(outBytes.byteLength)})`;
+                document.getElementById('resultArea').classList.remove('hidden');
+                App.Logs.add('แยก PDF', splitFile.size, outBytes.byteLength, 'success', outName);
+
+                // Track History
+                App.FileTracker.trackClientFile('pdfmergesplit', blob, outName);
+            } catch (err) { Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message }); }
+            finally { btn.disabled = false; document.getElementById('splitIcon').className = 'fas fa-cut'; document.getElementById('splitBtnLabel').textContent = 'แยกหน้า PDF'; }
+        }
+
+        function resetResult() { document.getElementById('resultArea').classList.add('hidden'); document.getElementById('progressBar').style.width = '0%'; }
+        function resetAll() { mergeFiles = []; splitFile = null; splitTotalPages = 0; pagesList = []; renderMergeList(); document.getElementById('splitOptions').classList.add('hidden'); document.getElementById('splitLabel').textContent = 'คลิกหรือลากไฟล์ PDF มาวางที่นี่'; document.getElementById('splitInput').value = ''; document.getElementById('splitDropZone').classList.remove('bg-blue-50', 'border-blue-300'); resetResult(); document.getElementById('progressArea').classList.add('hidden'); }
+
+        // Init History
+        App.History.init('pdfmergesplit');
+    </script>
+</body>
+
+</html>

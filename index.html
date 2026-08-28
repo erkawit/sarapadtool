@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="SarapadTool - เครื่องมืออเนกประสงค์ออนไลน์ สร้าง QR Code, Barcode, ย่อลิงก์, แปลง PDF และอีกมากมาย">
+    <title>SarapadTool — เครื่องมืออเนกประสงค์ครบวงจร</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: { extend: { fontFamily: { sans: ['"Noto Sans Thai"', 'sans-serif'] } } }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Noto Sans Thai', sans-serif;
+        }
+
+        .tool-card {
+            transition: transform .3s, box-shadow .3s;
+        }
+
+        .tool-card:hover {
+            transform: translateY(-6px);
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-fade-in-up {
+            animation: fadeInUp .5s ease-out both;
+        }
+
+        .animate-delay-1 {
+            animation-delay: .1s;
+        }
+
+        .animate-delay-2 {
+            animation-delay: .2s;
+        }
+
+        .animate-delay-3 {
+            animation-delay: .3s;
+        }
+
+        .animate-delay-4 {
+            animation-delay: .4s;
+        }
+
+        .animate-delay-5 {
+            animation-delay: .5s;
+        }
+
+        .animate-delay-6 {
+            animation-delay: .6s;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0)
+            }
+
+            50% {
+                transform: translateY(-10px)
+            }
+        }
+
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, .08);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, .15);
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+
+    <div id="navbar"></div>
+
+    <main class="flex-grow">
+        <!-- Hero Section -->
+        <div class="relative bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-700 text-white overflow-hidden">
+            <!-- Floating shapes -->
+            <div class="absolute inset-0 overflow-hidden pointer-events-none">
+                <div class="absolute -top-10 -left-10 w-60 h-60 bg-white/5 rounded-full animate-float"></div>
+                <div class="absolute top-1/2 -right-20 w-80 h-80 bg-white/5 rounded-full animate-float"
+                    style="animation-delay:1.5s"></div>
+                <div class="absolute bottom-0 left-1/3 w-40 h-40 bg-white/5 rounded-full animate-float"
+                    style="animation-delay:0.8s"></div>
+            </div>
+
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-20 sm:py-28 text-center">
+                <div class="flex justify-center mb-8">
+                    <div class="w-32 h-32 sm:w-40 sm:h-40 bg-white/15 backdrop-blur-md rounded-3xl p-3 shadow-2xl shadow-black/20 animate-float border border-white/20"
+                        style="animation-duration: 4s;">
+                        <img src="img/logo.png" alt="SarapadTool" class="w-full h-full object-contain rounded-2xl" />
+                    </div>
+                </div>
+                <div
+                    class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md rounded-full px-4 py-1.5 text-sm font-medium text-blue-100 mb-6 border border-white/20">
+                    <i class="fas fa-bolt text-yellow-300"></i> ใช้งานฟรี ไม่ต้องติดตั้ง สะดวก ใช้งานง่าย
+                </div>
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight mb-5 leading-tight">
+                    เครื่องมืออเนกประสงค์<br class="hidden sm:block">
+                    <span
+                        class="bg-gradient-to-r from-yellow-300 to-orange-300 bg-clip-text text-transparent">ครบวงจร</span>
+                </h1>
+                <p class="text-lg sm:text-xl text-blue-100 max-w-2xl mx-auto mb-10 font-light leading-relaxed">
+                    จัดการไฟล์ แปลงเอกสาร สร้าง QR Code และอีกมากมาย<br>ทำงานบนเบราว์เซอร์ สะดวกกับผู้ใช้งาน
+                </p>
+
+                <!-- Welcome Card for logged-in user -->
+                <div id="heroGuest" class="hidden">
+                    <div class="flex flex-col sm:flex-row justify-center gap-4">
+                        <a href="login"
+                            class="bg-white text-blue-600 hover:bg-gray-50 font-bold py-3.5 px-8 rounded-full shadow-xl transition transform hover:-translate-y-1 hover:shadow-2xl inline-flex items-center gap-2">
+                            <i class="fas fa-rocket"></i> เริ่มต้นใช้งานฟรี
+                        </a>
+                        <a href="#tools"
+                            class="glass text-white font-semibold py-3.5 px-8 rounded-full transition hover:bg-white/15 inline-flex items-center gap-2">
+                            <i class="fas fa-th-large"></i> ดูเครื่องมือทั้งหมด
+                        </a>
+                    </div>
+                </div>
+                <div id="heroUser" class="hidden">
+                    <div class="glass rounded-2xl p-6 inline-block text-left max-w-lg w-full">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 bg-blue-500/30 rounded-xl flex items-center justify-center"
+                                id="heroAvatarBox">
+                                <i class="fas fa-user-circle text-2xl text-blue-200"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm text-blue-200">ยินดีต้อนรับ,</p>
+                                <p class="text-xl font-bold" id="heroUserName">User</p>
+                            </div>
+                            <div class="ml-auto text-right">
+                                <div class="flex items-center gap-2 bg-green-500/20 py-2 px-4 rounded-full">
+                                    <i class="fas fa-infinity text-green-300"></i>
+                                    <span class="text-sm font-semibold text-green-200">ใช้งานไม่จำกัด</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tools" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-20 pb-16">
+
+            <!-- Quota Alert for Guests -->
+            <div id="guestAlert"
+                class="hidden bg-gradient-to-r from-amber-50 to-yellow-50 border border-amber-200 p-4 mb-10 rounded-xl shadow-sm flex items-start gap-3">
+                <div class="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <i class="fas fa-info text-amber-600 text-sm"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-amber-800 font-semibold">คุณกำลังใช้งานในฐานะผู้เยี่ยมชม (Guest)</p>
+                    <p class="text-xs text-amber-600 mt-1">จำกัดการใช้งานแต่ละเครื่องมือไม่เกิน 10 ครั้ง — <a
+                            href="login" class="font-bold underline hover:text-amber-900">เข้าสู่ระบบ</a> หรือ
+                        สมัครสมาชิกเพื่อใช้งานไม่จำกัด!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Tools by Category -->
+            <div id="allToolsGrid">
+
+                <!-- Category: QR Code -->
+                <div class="mb-10 category-section" data-category="cat-qrcode">
+                    <div class="flex items-center gap-3 mb-5">
+                        <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 text-white rounded-xl flex items-center justify-center text-lg shadow-lg shadow-blue-500/20">
+                            <i class="fas fa-qrcode"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-800">QR Code</h2>
+                            <p class="text-xs text-gray-400">สร้างและสแกน QR Code</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+
+                <!-- QR Code -->
+                <a href="qrcode"
+                    class="tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-blue-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-1">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-blue-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-blue-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-blue-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-qrcode"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-blue-700 transition-colors">
+                        สร้าง QR Code</h3>
+                    <p class="text-sm text-gray-500 relative z-10">รองรับข้อความ, URL, WiFi และนามบัตร</p>
+                </a>
+
+                <!-- QR Scanner -->
+                <a href="qrscan"
+                    class="tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-cyan-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-2">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-cyan-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-cyan-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-cyan-500 to-blue-600 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-cyan-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-camera"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-cyan-700 transition-colors">
+                        สแกน QR Code</h3>
+                    <p class="text-sm text-gray-500 relative z-10">ถ่ายภาพ QR แล้วแสดงผล URL อัตโนมัติ</p>
+                </a>
+
+                    </div>
+                </div>
+
+                <!-- Category: Barcode -->
+                <div class="mb-10 category-section" data-category="cat-barcode">
+                    <div class="flex items-center gap-3 mb-5">
+                        <div class="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-600 text-white rounded-xl flex items-center justify-center text-lg shadow-lg shadow-green-500/20">
+                            <i class="fas fa-barcode"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-800">Barcode</h2>
+                            <p class="text-xs text-gray-400">สร้างและสแกน Barcode</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+
+                <!-- Barcode -->
+                <a href="barcode"
+                    class="tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-green-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-3">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-green-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-green-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-green-500 to-emerald-600 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-green-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-barcode"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-green-700 transition-colors">
+                        สร้าง Barcode</h3>
+                    <p class="text-sm text-gray-500 relative z-10">รหัสสินค้า EAN-13, Code 128 และอื่นๆ</p>
+                </a>
+
+                <!-- Barcode Scanner -->
+                <a href="barcodescan"
+                    class="tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-emerald-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-3">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-emerald-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-emerald-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-tags"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-emerald-700 transition-colors">
+                        สแกน Barcode</h3>
+                    <p class="text-sm text-gray-500 relative z-10">ถ่ายภาพ Barcode แล้วแสดงผลอัตโนมัติ</p>
+                </a>
+
+                    </div>
+                </div>
+
+                <!-- Category: PDF -->
+                <div class="mb-10 category-section" data-category="cat-pdf">
+                    <div class="flex items-center gap-3 mb-5">
+                        <div class="w-10 h-10 bg-gradient-to-br from-red-500 to-rose-600 text-white rounded-xl flex items-center justify-center text-lg shadow-lg shadow-red-500/20">
+                            <i class="fas fa-file-pdf"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-800">PDF</h2>
+                            <p class="text-xs text-gray-400">เครื่องมือจัดการไฟล์ PDF ทุกรูปแบบ</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+
+                <!-- PDF to Image -->
+                <a href="pdf2img"
+                    class="tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-red-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-4">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-red-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-red-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-red-500 to-rose-600 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-red-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-file-pdf"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-red-700 transition-colors">
+                        PDF เป็น Images</h3>
+                    <p class="text-sm text-gray-500 relative z-10">แยกหน้า PDF เป็น JPG หรือ PNG คุณภาพสูง</p>
+                </a>
+
+                <!-- PDF Editor -->
+                <a href="pdfedit"
+                    class="tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-red-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-4">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-red-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-red-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-red-600 to-rose-700 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-red-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-file-signature"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-red-700 transition-colors">
+                        แก้ไข PDF</h3>
+                    <p class="text-sm text-gray-500 relative z-10">เพิ่มข้อความ และบันทึกเป็น PDF ใหม่</p>
+                </a>
+
+                <!-- Resize Image -->
+                <a href="resize"
+                    class="tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-orange-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-5">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-orange-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-orange-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-orange-500 to-amber-600 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-orange-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-expand-arrows-alt"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-orange-700 transition-colors">
+                        ย่อ / ปรับขนาดรูปภาพ</h3>
+                    <p class="text-sm text-gray-500 relative z-10">Resize และบีบอัดภาพ JPG, PNG, WebP</p>
+                </a>
+
+                <!-- Zip -->
+                <a href="zip"
+                    class="tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-yellow-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-6">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-yellow-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-yellow-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-yellow-500 to-orange-500 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-yellow-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-file-zipper"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-yellow-700 transition-colors">
+                        รวมไฟล์เป็น .zip</h3>
+                    <p class="text-sm text-gray-500 relative z-10">รวมหลายไฟล์เป็นไฟล์เดียวเพื่อส่งต่อ</p>
+                </a>
+
+
+                <!-- PDF Compress -->
+                <a href="pdfcompress"
+                    class="tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-rose-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-6">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-rose-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-rose-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-rose-500 to-red-600 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-rose-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-compress-alt"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-rose-700 transition-colors">
+                        บีบอัด PDF</h3>
+                    <p class="text-sm text-gray-500 relative z-10">ลดขนาดไฟล์ PDF กำหนดระดับการบีบอัดได้</p>
+                </a>
+
+                <!-- PDF Merge/Split -->
+                <a href="pdfmergesplit"
+                    class="tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-blue-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-6">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-blue-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-blue-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-blue-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-object-group"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-blue-700 transition-colors">
+                        รวม / แยก PDF</h3>
+                    <p class="text-sm text-gray-500 relative z-10">รวมหลายไฟล์ หรือแยกหน้าออกจาก PDF</p>
+                </a>
+
+                <!-- PDF Watermark -->
+                <a href="pdfwatermark"
+                    class="tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-amber-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-6">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-amber-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-amber-500 to-orange-500 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-amber-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-stamp"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-amber-700 transition-colors">
+                        ลายน้ำ PDF</h3>
+                    <p class="text-sm text-gray-500 relative z-10">เพิ่มลายน้ำรูปภาพ PNG หรือข้อความลงใน PDF</p>
+                </a>
+
+                <!-- PDF Unlock -->
+                <a href="pdfunlock"
+                    class="tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-violet-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-6">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-violet-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-violet-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-violet-600 to-purple-700 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-violet-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-unlock-alt"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-violet-700 transition-colors">
+                        ถอดรหัสผ่าน PDF</h3>
+                    <p class="text-sm text-gray-500 relative z-10">ปลดล็อกไฟล์ PDF ที่มีรหัสผ่านออก</p>
+                </a>
+
+                <!-- Document Scanner -->
+                <a href="docscan"
+                    class="tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-emerald-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-6">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-emerald-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-emerald-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-camera"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-emerald-700 transition-colors">
+                        สแกนเอกสาร (กล้อง)</h3>
+                    <p class="text-sm text-gray-500 relative z-10">ถ่ายภาพเอกสาร ครอบ หมุน รวมเป็น PDF</p>
+                </a>
+
+                <!-- Local Scanner (USB) -->
+                <!-- <a href="scanner"
+                    class="tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-indigo-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-6">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-indigo-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-indigo-500 to-blue-600 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-indigo-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-print"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-indigo-700 transition-colors">
+                        สแกนเนอร์ (USB)</h3>
+                    <p class="text-sm text-gray-500 relative z-10">สแกนจากเครื่อง Driver, TWAIN ผ่าน Agent</p>
+                </a> -->
+
+                <!-- JPG to PDF -->
+                <a href="pdf2jpg"
+                    class="tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-yellow-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-6">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-yellow-400/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-yellow-400/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-amber-400 to-yellow-500 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-amber-400/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-images"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-amber-600 transition-colors">
+                        JPG เป็น PDF</h3>
+                    <p class="text-sm text-gray-500 relative z-10">รวมรูปภาพ JPG/PNG หลายภาพเป็นไฟล์ PDF</p>
+                </a>
+
+                <!-- Word to PDF -->
+                <a href="word2pdf"
+                    class="tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-blue-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-6">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-blue-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-blue-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-blue-600 to-blue-700 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-blue-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-file-word"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-blue-700 transition-colors">
+                        Word เป็น PDF</h3>
+                    <p class="text-sm text-gray-500 relative z-10">แปลง .doc .docx .odt เป็น PDF</p>
+                </a>
+
+                <!-- Excel to PDF -->
+                <a href="excel2pdf"
+                    class="tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-green-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-6">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-green-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-green-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-green-600 to-emerald-600 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-green-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-file-excel"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-green-700 transition-colors">
+                        Excel เป็น PDF</h3>
+                    <p class="text-sm text-gray-500 relative z-10">แปลง .xls .xlsx .ods เป็น PDF</p>
+                </a>
+
+                <!-- PowerPoint to PDF -->
+                <a href="ppt2pdf"
+                    class="tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-orange-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-6">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-orange-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-orange-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-orange-500 to-amber-500 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-orange-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-file-powerpoint"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-orange-600 transition-colors">
+                        PowerPoint เป็น PDF</h3>
+                    <p class="text-sm text-gray-500 relative z-10">แปลง .ppt .pptx .odp เป็น PDF</p>
+                </a>
+
+                <!-- PDF Upsize (Members Only) -->
+                <a href="pdfupsize" id="tool-pdfupsize"
+                    class="hidden tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-violet-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-6">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-violet-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-violet-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div class="absolute top-3 right-3 z-20">
+                        <span class="bg-violet-100 text-violet-600 text-[10px] font-bold px-2 py-0.5 rounded-full border border-violet-200">สมาชิก</span>
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-violet-500 to-purple-600 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-violet-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-file-arrow-up"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-violet-700 transition-colors">
+                        PDF อัพขนาดไฟล์</h3>
+                    <p class="text-sm text-gray-500 relative z-10">เพิ่มขนาดไฟล์ PDF ให้ถึงเป้าหมายที่กำหนด</p>
+                </a>
+
+                <!-- PDF DPI Changer (Members Only) -->
+                <a href="pdfdpi" id="tool-pdfdpi"
+                    class="hidden tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-cyan-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-6">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-cyan-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-cyan-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div class="absolute top-3 right-3 z-20">
+                        <span class="bg-cyan-100 text-cyan-600 text-[10px] font-bold px-2 py-0.5 rounded-full border border-cyan-200">สมาชิก</span>
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-cyan-500 to-teal-600 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-cyan-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-sliders"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-cyan-700 transition-colors">
+                        PDF เพิ่มลด DPI</h3>
+                    <p class="text-sm text-gray-500 relative z-10">ปรับค่า DPI ของรูปภาพใน PDF ได้ตามต้องการ</p>
+                </a>
+
+                <!-- Remove Watermark PDF (Members Only) -->
+                <a href="removewm_pdf" id="tool-removewm-pdf"
+                    class="hidden tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-rose-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-6">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-rose-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-rose-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div class="absolute top-3 right-3 z-20">
+                        <span class="bg-rose-100 text-rose-600 text-[10px] font-bold px-2 py-0.5 rounded-full border border-rose-200">สมาชิก</span>
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-rose-500 to-pink-600 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-rose-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-eraser"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-rose-700 transition-colors">
+                        ลบลายน้ำ PDF</h3>
+                    <p class="text-sm text-gray-500 relative z-10">ลบข้อความลายน้ำ / Annotation จากไฟล์ PDF</p>
+                </a>
+
+                <!-- Remove Watermark Image (Members Only) -->
+                <a href="removewm_img" id="tool-removewm-img"
+                    class="hidden tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-amber-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-6">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-amber-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div class="absolute top-3 right-3 z-20">
+                        <span class="bg-amber-100 text-amber-600 text-[10px] font-bold px-2 py-0.5 rounded-full border border-amber-200">สมาชิก</span>
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-amber-500 to-orange-600 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-amber-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-image"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-amber-700 transition-colors">
+                        ลบลายน้ำรูปภาพ</h3>
+                    <p class="text-sm text-gray-500 relative z-10">เลือกบริเวณลายน้ำแล้วลบออกจากรูปภาพ</p>
+                </a>
+
+                <!-- Remove Watermark VDO (Members Only) -->
+                <a href="removewm_vdo" id="tool-removewm-vdo"
+                    class="hidden tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-indigo-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-6">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-indigo-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div class="absolute top-3 right-3 z-20">
+                        <span class="bg-indigo-100 text-indigo-600 text-[10px] font-bold px-2 py-0.5 rounded-full border border-indigo-200">สมาชิก</span>
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-indigo-500 to-blue-600 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-indigo-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-film"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-indigo-700 transition-colors">
+                        ลบลายน้ำ VDO</h3>
+                    <p class="text-sm text-gray-500 relative z-10">เลือกบริเวณลายน้ำแล้วลบออกจากวิดีโอ (≤100 MB)</p>
+                </a>
+
+                <!-- PDF Upgrade (Members Only) -->
+                <a href="pdfupgrade" id="tool-pdfupgrade"
+                    class="hidden tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-emerald-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-6">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-emerald-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div class="absolute top-3 right-3 z-20">
+                        <span class="bg-emerald-100 text-emerald-600 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-200">สมาชิก</span>
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-emerald-500 to-green-600 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-emerald-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-arrow-up-right-dots"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-emerald-700 transition-colors">
+                        อัพเดทมาตรฐาน PDF</h3>
+                    <p class="text-sm text-gray-500 relative z-10">ปรับเวอร์ชัน PDF เก่าให้เป็นมาตรฐานใหม่</p>
+                </a>
+            </div>
+
+                <!-- Category: มีเดีย -->
+                <div class="mb-10 category-section" data-category="cat-media">
+                    <div class="flex items-center gap-3 mb-5">
+                        <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-fuchsia-600 text-white rounded-xl flex items-center justify-center text-lg shadow-lg shadow-purple-500/20">
+                            <i class="fas fa-photo-film"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-800">มีเดีย</h2>
+                            <p class="text-xs text-gray-400">เครื่องมือจัดการวิดีโอ เสียง และรูปภาพจากแพลตฟอร์มต่างๆ</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+
+                <!-- Video to Audio -->
+                <a href="video2audio"
+                    class="tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-violet-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-1">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-violet-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-violet-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-violet-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-file-audio"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-violet-700 transition-colors">
+                        Video เป็น Audio</h3>
+                    <p class="text-sm text-gray-500 relative z-10">แยกเสียงจากวิดีโอเป็น MP3/M4A</p>
+                </a>
+
+                <!-- Thumbnail Downloader -->
+                <a href="thumbnail"
+                    class="tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-fuchsia-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-2">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-fuchsia-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-fuchsia-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-purple-500 to-pink-500 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-purple-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-image"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-fuchsia-700 transition-colors">
+                        ดาวน์โหลด Thumbnail</h3>
+                    <p class="text-sm text-gray-500 relative z-10">ดึงรูปปกวิดีโอจาก YouTube, Facebook</p>
+                </a>
+
+                <!-- YouTube Downloader -->
+                <a href="youtube-download/index" target="_blank" id="tool-ytdl"
+                    class="hidden tool-card group bg-white rounded-2xl shadow-sm border border-gray-100 p-7 hover:shadow-xl hover:border-red-200 transition-all flex flex-col items-center text-center relative overflow-hidden animate-fade-in-up animate-delay-3">
+                    <div
+                        class="absolute top-0 right-0 w-24 h-24 bg-red-500/5 rounded-bl-[40px] -mr-6 -mt-6 group-hover:bg-red-500/10 group-hover:scale-150 transition-all z-0">
+                    </div>
+                    <div
+                        class="w-16 h-16 bg-gradient-to-br from-red-500 to-rose-600 text-white rounded-2xl flex items-center justify-center text-2xl mb-4 relative z-10 shadow-lg shadow-red-500/30 group-hover:scale-110 transition-transform">
+                        <i class="fab fa-youtube"></i>
+                    </div>
+                    <h3
+                        class="font-bold text-gray-800 text-lg mb-2 relative z-10 group-hover:text-red-600 transition-colors">
+                        ดาวน์โหลด YouTube</h3>
+                    <p class="text-sm text-gray-500 relative z-10">MP4 (240p–1080p) และ MP3 (128/320Kbps)</p>
+                </a>
+
+                    </div>
+                </div>
+
+            <!-- Activity Logs for logged-in user -->
+            <div id="logsSection"
+                class="hidden mt-14 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div
+                    class="bg-gradient-to-r from-gray-50 to-white p-5 border-b border-gray-100 flex justify-between items-center">
+                    <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+                        <i class="fas fa-history text-blue-500"></i> ประวัติการใช้งานล่าสุด
+                    </h2>
+                    <a href="dashboard" class="text-sm text-blue-600 hover:text-blue-700 font-medium">ดูทั้งหมด
+                        &rarr;</a>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="text-xs text-gray-500 uppercase bg-gray-50/50">
+                            <tr>
+                                <th class="px-5 py-3">กิจกรรม</th>
+                                <th class="px-5 py-3">ต้นฉบับ</th>
+                                <th class="px-5 py-3">ผลลัพธ์</th>
+                                <th class="px-5 py-3">สถานะ</th>
+                                <th class="px-5 py-3">เวลา</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logsBody" class="divide-y divide-gray-50"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <!-- Donation Section -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 mb-16">
+            <div
+                class="bg-gradient-to-r from-orange-400 to-amber-500 rounded-3xl p-8 sm:p-10 shadow-xl shadow-orange-500/20 relative overflow-hidden group">
+                <!-- Decorative Elements -->
+                <div
+                    class="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-white/10 rounded-full blur-3xl opacity-50 group-hover:scale-110 transition duration-700">
+                </div>
+                <div
+                    class="absolute bottom-0 left-0 -ml-12 -mb-12 w-48 h-48 bg-yellow-300/20 rounded-full blur-2xl opacity-50">
+                </div>
+
+                <div
+                    class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8 text-center md:text-left">
+                    <div>
+                        <h2
+                            class="text-2xl sm:text-3xl font-bold text-white mb-3 flex items-center justify-center md:justify-start gap-3">
+                            <i class="fas fa-heart text-red-100 animate-pulse"></i>
+                            เติมพลังใจ & ค่าเซิร์ฟเวอร์
+                        </h2>
+                        <p class="text-white/95 text-lg leading-relaxed max-w-2xl font-light">
+                            หากชื่นชอบเครื่องมือของเรา สามารถสนับสนุน <strong>"ค่าขนม"</strong> เล็กๆ น้อยๆ ผ่าน TipMe
+                            ได้นะครับ <br class="hidden sm:block">
+                            เพื่อเป็นกำลังใจให้เราพัฒนาและดูแลเซิร์ฟเวอร์ต่อไปให้นานๆ ขอบคุณครับ! 🙏✨
+                        </p>
+                    </div>
+                    <button onclick="showDonationModal()"
+                        class="bg-white text-orange-500 hover:text-orange-600 font-bold py-4 px-8 rounded-full shadow-lg hover:shadow-xl hover:shadow-orange-500/30 transform hover:-translate-y-1 active:scale-95 transition-all duration-300 flex items-center gap-3 whitespace-nowrap group-hover:ring-4 ring-white/30 cursor-pointer">
+                        <i class="fas fa-coffee text-xl"></i>
+                        <span class="text-lg">เลี้ยงกาแฟเรา</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer"></div>
+
+    <script src="js/app.js"></script>
+    <script>
+        App.renderNavbar('navbar');
+        App.renderFooter('footer');
+
+        const user = App.Auth.getCurrentUser();
+        if (user) {
+            if (user.can_use_ytdl) {
+                const tool = document.getElementById('tool-ytdl');
+                if (tool) tool.classList.remove('hidden');
+            }
+
+            // Show member-only tools
+            ['tool-pdfupsize', 'tool-pdfdpi', 'tool-removewm-pdf', 'tool-removewm-img', 'tool-removewm-vdo', 'tool-pdfupgrade'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.remove('hidden');
+            });
+
+            // Refresh permissions from server
+            App.Auth.refreshProfile().then(newUser => {
+                const tool = document.getElementById('tool-ytdl');
+                if (tool && newUser) {
+                    if (newUser.can_use_ytdl) tool.classList.remove('hidden');
+                    else tool.classList.add('hidden');
+                }
+            });
+            document.getElementById('heroUser').classList.remove('hidden');
+            document.getElementById('heroUserName').textContent = user.full_name;
+
+            // Show Google avatar if available
+            if (user.avatar) {
+                document.getElementById('heroAvatarBox').innerHTML = `<img src="${user.avatar}" class="w-12 h-12 rounded-xl" alt="" referrerpolicy="no-referrer">`;
+            }
+
+            // Show logs
+            const logs = App.Logs.getForCurrentUser(5);
+            if (logs.length > 0) {
+                document.getElementById('logsSection').classList.remove('hidden');
+                const tbody = document.getElementById('logsBody');
+                tbody.innerHTML = logs.map(l => `
+                    <tr class="hover:bg-gray-50/70 transition">
+                        <td class="px-5 py-3.5 font-medium text-gray-800">${l.action}</td>
+                        <td class="px-5 py-3.5 text-gray-500">${App.formatBytes(l.input_size)}</td>
+                        <td class="px-5 py-3.5 text-gray-500">${App.formatBytes(l.output_size)}</td>
+                        <td class="px-5 py-3.5">
+                            <span class="px-2.5 py-1 text-xs font-semibold rounded-full ${l.status === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${l.status === 'success' ? 'สำเร็จ' : 'ล้มเหลว'}</span>
+                        </td>
+                        <td class="px-5 py-3.5 text-gray-400 text-xs">${l.created_at}</td>
+                    </tr>
+                `).join('');
+            }
+        } else {
+            document.getElementById('heroGuest').classList.remove('hidden');
+            document.getElementById('guestAlert').classList.remove('hidden');
+        }
+
+        // Pinning System Logic
+        document.addEventListener('DOMContentLoaded', () => {
+            const currentUser = App.Auth.getCurrentUser();
+
+            const toolsGrid = document.querySelector('#tools > .grid.gap-6');
+            if (toolsGrid) toolsGrid.id = 'allToolsGrid';
+
+            if (!toolsGrid) return;
+
+            const allCards = Array.from(toolsGrid.querySelectorAll('.tool-card'));
+            const originalOrder = [];
+
+            allCards.forEach(card => {
+                let toolId = card.getAttribute('href').replace(/\/index$/, '').replace(/\/$/, '');
+                if (card.id === 'tool-ytdl') toolId = 'ytdl';
+                card.setAttribute('data-tool', toolId);
+                originalOrder.push(toolId);
+
+                if (currentUser) {
+                    const pinBtn = document.createElement('button');
+                    // Add z-30 to make sure it's clickable above the background elements
+                    pinBtn.className = 'pin-btn absolute top-4 left-4 z-30 text-gray-300 hover:text-blue-500 transition-all duration-200';
+                    pinBtn.innerHTML = '<i class="fas fa-thumbtack text-xl drop-shadow-sm pointer-events-none"></i>';
+                    pinBtn.title = 'ปักหมุด/ยกเลิกปักหมุด';
+
+                    // Setup hover effect to slightly scale
+                    pinBtn.onmouseenter = () => pinBtn.classList.add('scale-110');
+                    pinBtn.onmouseleave = () => pinBtn.classList.remove('scale-110');
+
+                    pinBtn.onclick = (e) => togglePin(e, toolId);
+                    card.appendChild(pinBtn);
+                }
+            });
+
+            if (!currentUser) return;
+
+            const toolsContainer = document.getElementById('tools');
+            const pinnedSection = document.createElement('div');
+            pinnedSection.id = 'pinnedSection';
+            pinnedSection.className = 'mb-12 hidden';
+            pinnedSection.innerHTML = `
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-bold text-gray-800 flex items-center gap-2">
+                        <i class="fas fa-thumbtack text-blue-500"></i> เครื่องมือที่ปักหมุด 
+                        <span class="text-xs text-blue-400 font-medium ml-2 px-2 py-0.5 bg-blue-50 rounded-full border border-blue-100 hidden sm:inline-block shadow-sm">กดค้างที่เครื่องมือเพื่อเลื่อนเรียงลำดับ</span>
+                    </h2>
+                </div>
+                <div class="sm:hidden text-xs text-blue-400 font-medium mb-4 px-2.5 py-1.5 bg-blue-50 rounded-lg border border-blue-100 shadow-sm inline-block">กดค้างที่เครื่องมือเพื่อเลื่อนเรียงลำดับ</div>
+                <div id="pinnedGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                <div class="relative mt-10 mb-2">
+                    <div class="absolute inset-0 flex items-center" aria-hidden="true">
+                        <div class="w-full border-t border-gray-200 border-dashed"></div>
+                    </div>
+                </div>
+            `;
+            // Insert after guestAlert / right before toolsGrid
+            toolsContainer.insertBefore(pinnedSection, toolsGrid);
+
+            const pinnedGrid = document.getElementById('pinnedGrid');
+            let pinnedTools = JSON.parse(localStorage.getItem('spt_pinned_' + currentUser.id) || '[]');
+
+            function renderPins() {
+                // Remove invalid pins (if tool was missing/deleted)
+                pinnedTools = pinnedTools.filter(t => originalOrder.includes(t));
+                pinnedSection.classList.toggle('hidden', pinnedTools.length === 0);
+
+                pinnedTools.forEach(tId => {
+                    const card = document.querySelector('.tool-card[data-tool="' + tId + '"]');
+                    if (card) {
+                        const btn = card.querySelector('.pin-btn');
+                        if (btn) {
+                            btn.classList.remove('text-gray-300');
+                            btn.classList.add('text-blue-600');
+                        }
+                        pinnedGrid.appendChild(card);
+                    }
+                });
+            }
+
+            window.togglePin = function (e, toolId) {
+                e.preventDefault();
+                e.stopPropagation();
+
+                const idx = pinnedTools.indexOf(toolId);
+                const card = document.querySelector('.tool-card[data-tool="' + toolId + '"]');
+                const btn = card.querySelector('.pin-btn');
+
+                if (idx > -1) {
+                    pinnedTools.splice(idx, 1);
+                    if (btn) {
+                        btn.classList.add('text-gray-300');
+                        btn.classList.remove('text-blue-600');
+                    }
+                    // Return to original position
+                    const unpinnedCards = Array.from(toolsGrid.children);
+                    let inserted = false;
+                    for (let i = 0; i < unpinnedCards.length; i++) {
+                        const sibId = unpinnedCards[i].getAttribute('data-tool');
+                        if (originalOrder.indexOf(sibId) > originalOrder.indexOf(toolId)) {
+                            toolsGrid.insertBefore(card, unpinnedCards[i]);
+                            inserted = true;
+                            break;
+                        }
+                    }
+                    if (!inserted) toolsGrid.appendChild(card);
+                } else {
+                    pinnedTools.push(toolId);
+                    if (btn) {
+                        btn.classList.remove('text-gray-300');
+                        btn.classList.add('text-blue-600');
+                    }
+                    pinnedGrid.appendChild(card);
+
+                    // Simple pop animation for feedback
+                    const icon = btn.querySelector('i');
+                    if (icon) {
+                        icon.classList.add('animate-ping');
+                        setTimeout(() => icon.classList.remove('animate-ping'), 300);
+                    }
+                }
+
+                localStorage.setItem('spt_pinned_' + currentUser.id, JSON.stringify(pinnedTools));
+                pinnedSection.classList.toggle('hidden', pinnedTools.length === 0);
+            };
+
+            renderPins();
+
+            if (typeof Sortable !== 'undefined') {
+                new Sortable(pinnedGrid, {
+                    animation: 150,
+                    delay: 200,
+                    delayOnTouchOnly: true,
+                    ghostClass: 'ring-2',
+                    dragClass: 'opacity-90',
+                    onEnd: function () {
+                        pinnedTools = Array.from(pinnedGrid.children).map(c => c.getAttribute('data-tool'));
+                        localStorage.setItem('spt_pinned_' + currentUser.id, JSON.stringify(pinnedTools));
+                    }
+                });
+            }
+        });
+
+        // Donation Modal
+        function showDonationModal() {
+            Swal.fire({
+                title: '<div class="flex items-center justify-center gap-3 text-orange-500 font-bold"><i class="fas fa-heart text-red-400 animate-pulse"></i> สนับสนุนค่ากาแฟ</div>',
+                html: `
+                    <div class="text-left w-full mt-2">
+                        <!-- Global Payment Content -->
+                        <div id="content-global" class="flex flex-col gap-3 animate-fade-in-up">
+                            
+                            <!-- PayPal -->
+                            <!-- <a href="https://paypal.me/" target="_blank" class="flex items-center gap-4 p-4 bg-[#f3f8fe] hover:bg-[#e6f1fe] border border-[#d8e8fc] rounded-xl transition group text-left decoration-transparent">
+                                <div class="w-12 h-12 bg-[#00457C] rounded-full flex items-center justify-center text-white text-xl shadow-md group-hover:scale-110 transition-transform">
+                                     <i class="fab fa-paypal"></i>
+                                </div>
+                                <div class="flex-1 min-w-0 overflow-hidden text-left">
+                                     <div class="font-bold text-[#00457C] text-lg group-hover:text-[#0079C1] transition">PayPal</div>
+                                     <div class="text-xs text-gray-500 font-medium">Fast and secure global payments</div>
+                                </div>
+                                <i class="fas fa-chevron-right text-[#00457C]/40 group-hover:text-[#0079C1]"></i>
+                            </a> -->
+
+                            <!-- Stripe -->
+                            <a href="https://buy.stripe.com/9B63cvfYSbkld574Xf1oI00" target="_blank" class="flex items-center gap-4 p-4 bg-[#f6f7fb] hover:bg-[#eef0f8] border border-[#e2e6f4] rounded-xl transition group text-left decoration-transparent relative overflow-hidden">
+                                <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/50 to-transparent group-hover:translate-x-full duration-700 transition-transform -translate-x-full"></div>
+                                <div class="w-12 h-12 bg-[#635BFF] rounded-full flex items-center justify-center text-white text-xl shadow-md group-hover:scale-110 transition-transform relative z-10">
+                                     <i class="fab fa-cc-stripe"></i>
+                                </div>
+                                <div class="flex-1 min-w-0 overflow-hidden text-left relative z-10">
+                                     <div class="font-bold text-[#635BFF] text-lg group-hover:text-[#5249DE] transition">Stripe Checkout</div>
+                                     <div class="text-xs text-gray-500 font-medium whitespace-nowrap overflow-hidden text-ellipsis">Credit Card, Apple Pay, Google Pay</div>
+                                </div>
+                                <div class="flex items-center gap-0.5 mr-2 relative z-10 hidden sm:flex opacity-70">
+                                    <i class="fab fa-cc-visa text-gray-600 text-2xl"></i>
+                                    <i class="fab fa-cc-mastercard text-gray-600 text-2xl"></i>
+                                    <i class="fab fa-cc-apple-pay text-gray-600 text-2xl"></i>
+                                </div>
+                                <i class="fas fa-chevron-right text-[#635BFF]/40 group-hover:text-[#5249DE] relative z-10"></i>
+                            </a>
+
+                            <!-- Buy Me a Coffee -->
+                            <a href="https://buymeacoffee.com/erkawit" target="_blank" class="flex items-center gap-4 p-4 bg-[#fffcf5] hover:bg-[#fff9e6] border border-[#ffecb3] rounded-xl transition group text-left decoration-transparent">
+                                <div class="w-12 h-12 bg-[#FFDD00] rounded-full flex items-center justify-center text-gray-900 text-xl shadow-md group-hover:scale-110 transition-transform">
+                                     <i class="fas fa-mug-hot"></i>
+                                </div>
+                                <div class="flex-1 min-w-0 overflow-hidden text-left">
+                                     <div class="font-bold text-gray-800 text-lg group-hover:text-yellow-700 transition">Buy Me a Coffee</div>
+                                     <div class="text-xs text-gray-500 font-medium">Support us by buying a coffee</div>
+                                </div>
+                                <i class="fas fa-chevron-right text-yellow-600/40 group-hover:text-yellow-600"></i>
+                            </a>
+                        </div>
+                    </div>
+                `,
+                showConfirmButton: false,
+                showCloseButton: true,
+                customClass: {
+                    popup: 'rounded-[2rem] shadow-2xl border border-gray-100 !p-1 sm:!p-4 max-w-md w-full',
+                    closeButton: 'focus:outline-none mt-4 mr-4 bg-gray-50 hover:bg-red-50 hover:text-red-500 rounded-full w-8 h-8 flex items-center justify-center transition-colors'
+                }
+            });
+        }
+
+        window.switchDonateTab = function (tab) {
+            const tabLocalBtn = document.getElementById('tab-local');
+            const tabGlobalBtn = document.getElementById('tab-global');
+            const contentLocal = document.getElementById('content-local');
+            const contentGlobal = document.getElementById('content-global');
+
+            if (!tabLocalBtn || !tabGlobalBtn || !contentLocal || !contentGlobal) return;
+
+            if (tab === 'local') {
+                tabLocalBtn.className = "flex-1 py-2.5 px-4 text-center text-sm font-bold text-orange-600 border-b-[3px] border-orange-500 focus:outline-none transition-all duration-300";
+                tabGlobalBtn.className = "flex-1 py-2.5 px-4 text-center text-sm font-bold text-gray-400 border-b-[3px] border-transparent hover:text-gray-600 focus:outline-none transition-all duration-300";
+                contentLocal.classList.remove('hidden');
+                contentLocal.classList.add('flex');
+                contentGlobal.classList.remove('flex');
+                contentGlobal.classList.add('hidden');
+            } else {
+                tabGlobalBtn.className = "flex-1 py-2.5 px-4 text-center text-sm font-bold text-blue-600 border-b-[3px] border-blue-500 focus:outline-none transition-all duration-300";
+                tabLocalBtn.className = "flex-1 py-2.5 px-4 text-center text-sm font-bold text-gray-400 border-b-[3px] border-transparent hover:text-gray-600 focus:outline-none transition-all duration-300";
+                contentGlobal.classList.remove('hidden');
+                contentGlobal.classList.add('flex');
+                contentLocal.classList.remove('flex');
+                contentLocal.classList.add('hidden');
+            }
+        };
+
+        function copyToClipboard(text, btn) {
+            navigator.clipboard.writeText(text).then(() => {
+                const originalContent = btn.innerHTML;
+
+                // Show success state
+                btn.innerHTML = '<i class="fas fa-check text-green-600"></i>';
+                btn.classList.add('border-green-500', 'bg-green-50');
+                btn.classList.remove('border-gray-200', 'bg-white', 'text-gray-400');
+
+                // Toast
+                const Toast = Swal.mixin({
+                    toast: true,
+                    position: 'top-end',
+                    showConfirmButton: false,
+                    timer: 1500,
+                    timerProgressBar: false
+                });
+                Toast.fire({
+                    icon: 'success',
+                    title: 'คัดลอกเรียบร้อย'
+                });
+
+                // Revert
+                setTimeout(() => {
+                    btn.innerHTML = originalContent;
+                    btn.classList.remove('border-green-500', 'bg-green-50');
+                    btn.classList.add('border-gray-200', 'bg-white', 'text-gray-400');
+                }, 2000);
+            });
+        }
+
+        // PromptPay Handlers
+        window.adjustPPAmount = function (val) {
+            const input = document.getElementById('promptpayAmount');
+            if (!input) return;
+            let current = parseInt(input.value) || 50;
+            current += val;
+            if (current < 50) current = 50;
+            input.value = current;
+            window.updatePPQR();
+        };
+
+        window.updatePPQR = function () {
+            const input = document.getElementById('promptpayAmount');
+            const img = document.getElementById('promptpayQR');
+            if (!input || !img) return;
+
+            let val = parseInt(input.value);
+            if (isNaN(val) || val < 50) {
+                val = 50;
+                input.value = 50;
+            }
+
+            // Your PromptPay ID
+            const ppId = "0812345678";
+            img.style.opacity = '0.5';
+            img.src = `https://promptpay.io/${ppId}/${val}.png`;
+            img.onload = () => { img.style.opacity = '1'; };
+        };
+
+        window.downloadPPQR = function () {
+            const img = document.getElementById('promptpayQR');
+            const input = document.getElementById('promptpayAmount');
+            if (!img || !input) return;
+
+            const val = input.value || 50;
+
+            fetch(img.src)
+                .then(res => res.blob())
+                .then(blob => {
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.style.display = 'none';
+                    a.href = url;
+                    a.download = `Donate_PromptPay_${val}THB.png`;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: 'บันทึกภาพลงเครื่องแล้ว',
+                        text: 'สามารถนำไปแสกนในแอปธนาคารได้เลย',
+                        showConfirmButton: false,
+                        timer: 4500,
+                        timerProgressBar: true
+                    });
+                })
+                .catch(err => {
+                    // Fallback to open in new tab
+                    window.open(img.src, '_blank');
+                });
+        };
+    </script>
+</body>
+
+</html>

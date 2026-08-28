@@ -1,0 +1,69 @@
+{
+  "version": 2,
+  "buildCommand": null,
+  "outputDirectory": ".",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "X-XSS-Protection", "value": "1; mode=block" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    },
+    {
+      "source": "/js/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }
+      ]
+    },
+    {
+      "source": "/img/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=604800, immutable" }
+      ]
+    },
+    {
+      "source": "/fonts/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=2592000, immutable" }
+      ]
+    }
+  ],
+  "rewrites": [
+    { "source": "/go/:code", "destination": "/go.html" }
+  ],
+  "redirects": [
+    { "source": "/index.html", "destination": "/", "permanent": true },
+    { "source": "/login.html", "destination": "/login", "permanent": true },
+    { "source": "/dashboard.html", "destination": "/dashboard", "permanent": true },
+    { "source": "/qrcode.html", "destination": "/qrcode", "permanent": true },
+    { "source": "/qrscan.html", "destination": "/qrscan", "permanent": true },
+    { "source": "/barcode.html", "destination": "/barcode", "permanent": true },
+    { "source": "/barcodescan.html", "destination": "/barcodescan", "permanent": true },
+    { "source": "/shorten.html", "destination": "/shorten", "permanent": true },
+    { "source": "/resize.html", "destination": "/resize", "permanent": true },
+    { "source": "/zip.html", "destination": "/zip", "permanent": true },
+    { "source": "/pdf2img.html", "destination": "/pdf2img", "permanent": true },
+    { "source": "/pdf2jpg.html", "destination": "/pdf2jpg", "permanent": true },
+    { "source": "/pdfmergesplit.html", "destination": "/pdfmergesplit", "permanent": true },
+    { "source": "/pdfcompress.html", "destination": "/pdfcompress", "permanent": true },
+    { "source": "/pdfwatermark.html", "destination": "/pdfwatermark", "permanent": true },
+    { "source": "/pdfunlock.html", "destination": "/pdfunlock", "permanent": true },
+    { "source": "/pdfedit.html", "destination": "/pdfedit", "permanent": true },
+    { "source": "/pdfdpi.html", "destination": "/pdfdpi", "permanent": true },
+    { "source": "/pdfupsize.html", "destination": "/pdfupsize", "permanent": true },
+    { "source": "/pdfupgrade.html", "destination": "/pdfupgrade", "permanent": true },
+    { "source": "/docscan.html", "destination": "/docscan", "permanent": true },
+    { "source": "/excel2pdf.html", "destination": "/excel2pdf", "permanent": true },
+    { "source": "/word2pdf.html", "destination": "/word2pdf", "permanent": true },
+    { "source": "/ppt2pdf.html", "destination": "/ppt2pdf", "permanent": true },
+    { "source": "/removewm_pdf.html", "destination": "/removewm_pdf", "permanent": true },
+    { "source": "/removewm_img.html", "destination": "/removewm_img", "permanent": true },
+    { "source": "/removewm_vdo.html", "destination": "/removewm_vdo", "permanent": true },
+    { "source": "/ytdl.html", "destination": "/ytdl", "permanent": true }
+  ]
+}

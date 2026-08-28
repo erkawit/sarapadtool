@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบสแกนเอกสาร (Scanner) | SarapadTool</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="../img/favicon.png">
+
+    <!-- Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans Thai"', 'sans-serif']
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Noto Sans Thai', sans-serif;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .page-card {
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .page-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .page-card.sortable-ghost {
+            opacity: 0.5;
+            background: #e2e8f0;
+        }
+
+        .page-card .actions {
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .page-card:hover .actions {
+            opacity: 1;
+        }
+
+        /* Cropper Modal */
+        .cropper-modal-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 text-slate-800 h-screen flex flex-col overflow-hidden">
+
+    <!-- Navbar Wrapper -->
+    <div id="navbar"></div>
+
+    <!-- Main Content -->
+    <div class="flex flex-1 overflow-hidden">
+
+        <!-- Sidebar -->
+        <aside class="w-72 bg-white border-r border-slate-200 flex flex-col z-10 shadow-sm hidden md:flex">
+            <div class="p-4 border-b border-slate-100">
+                <h2 class="font-bold text-slate-700 flex items-center gap-2">
+                    <i class="fas fa-print text-brand-600"></i> Local Scanner
+                </h2>
+                <div id="scanner-status"
+                    class="mt-2 text-xs px-2 py-1 bg-red-50 text-red-600 rounded-md border border-red-100 flex items-center gap-2">
+                    <i class="fas fa-circle text-[8px]"></i> ยังไม่เชื่อมต่อ
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 space-y-6">
+                <!-- Profiles -->
+                <div>
+                    <label
+                        class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 block">โปรไฟล์การสแกน</label>
+                    <div class="space-y-2">
+                        <select id="scanProfile"
+                            class="w-full text-sm border-slate-200 rounded-lg focus:ring-brand-500 focus:border-brand-500">
+                            <option value="default">เอกสารทั่วไป (A4 Color)</option>
+                            <option value="bw">เอกสารขาวดำ (A4 B&W)</option>
+                            <option value="photo">รูปถ่าย (Photo High Quality)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Settings -->
+                <div class="space-y-3">
+                    <label
+                        class="text-xs font-bold text-slate-400 uppercase tracking-wider block">ตั้งค่าเพิ่มเติม</label>
+
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm text-slate-600">ความละเอียด (DPI)</span>
+                        <select id="scanDPI" class="text-xs border-slate-200 rounded px-2 py-1">
+                            <option value="150">150</option>
+                            <option value="200" selected>200</option>
+                            <option value="300">300</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm text-slate-600">โหมดสี</span>
+                        <select id="scanColor" class="text-xs border-slate-200 rounded px-2 py-1">
+                            <option value="color">สี (Color)</option>
+                            <option value="gray">เทา (Grayscale)</option>
+                            <option value="bw">ขาว-ดำ (B&W)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- USB Actions -->
+                <div class="pt-4 border-t border-slate-100">
+                    <button id="btn-check-usb"
+                        class="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2">
+                        <i class="fab fa-usb"></i> ตรวจสอบ USB Device
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-4 bg-slate-50 border-t border-slate-200">
+                <div class="text-xs text-slate-500 text-center">
+                    Power by <span class="font-bold">Sarapad Agent</span><br>
+                    v1.0.0
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="flex-1 flex flex-col min-w-0 bg-slate-100/50">
+
+            <!-- Toolbar -->
+            <header
+                class="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between shadow-sm z-20">
+                <div class="flex items-center gap-3">
+                    <button onclick="performScan()"
+                        class="bg-brand-600 hover:bg-brand-700 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg shadow-brand-500/20 flex items-center gap-2 transition active:scale-95">
+                        <i class="fas fa-scanner"></i> สแกนเอกสาร
+                    </button>
+                    <div class="h-8 w-px bg-slate-200 mx-2"></div>
+                    <label
+                        class="cursor-pointer bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-4 py-2.5 rounded-xl font-medium flex items-center gap-2 transition">
+                        <i class="fas fa-folder-open text-amber-500"></i> นำเข้าไฟล์
+                        <input type="file" id="fileInput" multiple accept="image/*" class="hidden"
+                            onchange="handleImport(this)">
+                    </label>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <span class="text-slate-500 text-sm mr-2">
+                        <span id="pageCount">0</span> หน้า
+                    </span>
+                    <button onclick="exportResult('pdf')"
+                        class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg font-medium shadow-md shadow-red-500/20 text-sm flex items-center gap-2 transition">
+                        <i class="fas fa-file-pdf"></i> บันทึก PDF
+                    </button>
+                </div>
+            </header>
+
+            <!-- Canvas Area -->
+            <div class="flex-1 overflow-auto p-8 relative" id="workspace">
+
+                <!-- Zero State -->
+                <div id="empty-state"
+                    class="absolute inset-0 flex flex-col items-center justify-center text-slate-400 pointer-events-none">
+                    <div class="w-24 h-24 bg-slate-200 rounded-full flex items-center justify-center mb-4 text-4xl">
+                        <i class="fas fa-images"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-600">ยังไม่มีเอกสาร</h3>
+                    <p class="mt-2">กดปุ่ม "สแกนเอกสาร" หรือนำเข้าไฟล์รูปภาพเพื่อเริ่มต้น</p>
+                </div>
+
+                <!-- Grid -->
+                <div id="pageGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6 pb-20">
+                    <!-- Pages will be injected here -->
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Cropper Modal -->
+    <div id="cropperModal" class="cropper-modal-container">
+        <div class="h-14 bg-black flex items-center justify-between px-4">
+            <h3 class="text-white font-medium">แก้ไขรูปภาพ</h3>
+            <div class="flex gap-2">
+                <button onclick="cropperRotate(-90)" class="text-white hover:bg-white/20 p-2 rounded"><i
+                        class="fas fa-undo"></i></button>
+                <button onclick="cropperRotate(90)" class="text-white hover:bg-white/20 p-2 rounded"><i
+                        class="fas fa-redo"></i></button>
+            </div>
+        </div>
+        <div class="flex-1 bg-black/90 flex items-center justify-center overflow-hidden p-4">
+            <img id="cropperImage" class="max-w-full max-h-full block">
+        </div>
+        <div class="h-16 bg-zinc-900 flex items-center justify-end px-6 gap-4">
+            <button onclick="closeCropper()" class="text-zinc-400 hover:text-white font-medium">ยกเลิก</button>
+            <button onclick="saveCropper()"
+                class="bg-brand-600 hover:bg-brand-500 text-white px-6 py-2 rounded-lg font-bold">บันทึก</button>
+        </div>
+    </div>
+
+
+    <!-- Scripts -->
+    <!-- Load App.js for Navbar -->
+    <script src="../js/app.js"></script>
+
+    <script>
+        // Init Navbar
+        if (typeof App !== 'undefined' && App.renderNavbar) {
+            App.setBaseUrl('../api/');
+            App.renderNavbar('navbar', '../');
+        } else {
+            console.warn('App.js not loaded or renderNavbar missing');
+            document.getElementById('navbar').innerHTML = '<div class="h-14 bg-white border-b flex items-center px-4 font-bold"><a href="../index" class="mr-4"><i class="fas fa-arrow-left"></i></a> Sarapad Scanner</div>';
+        }
+
+        // ==========================================
+        // Data & State
+        // ==========================================
+        let pages = []; // Array of { id: string, src: string (dataURL), name: string }
+        let currentCropper = null;
+        let editingPageId = null;
+
+        // ==========================================
+        // Core Logic
+        // ==========================================
+
+        // 1. Sortable Grid
+        const grid = document.getElementById('pageGrid');
+        new Sortable(grid, {
+            animation: 150,
+            ghostClass: 'sortable-ghost',
+            onEnd: function (evt) {
+                // Reorder array based on new DOM order
+                const newOrderIds = Array.from(grid.children).map(el => el.dataset.id);
+                const newPages = [];
+                newOrderIds.forEach(id => {
+                    const p = pages.find(x => x.id === id);
+                    if (p) newPages.push(p);
+                });
+                pages = newPages;
+                updateUI();
+            }
+        });
+
+        // 2. Import Files
+        function handleImport(input) {
+            if (input.files && input.files.length > 0) {
+                Array.from(input.files).forEach(file => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        addPage({
+                            id: 'page_' + Date.now() + Math.random().toString(36).substr(2, 9),
+                            src: e.target.result,
+                            name: file.name
+                        });
+                    };
+                    reader.readAsDataURL(file);
+                });
+                input.value = ''; // Reset
+            }
+        }
+
+        // 3. Add Page
+        function addPage(pageObj) {
+            pages.push(pageObj);
+            updateUI();
+        }
+
+        // 4. Update UI
+        function updateUI() {
+            const emptyState = document.getElementById('empty-state');
+            const countLabel = document.getElementById('pageCount');
+
+            countLabel.textContent = pages.length;
+
+            if (pages.length === 0) {
+                emptyState.style.display = 'flex';
+                grid.innerHTML = '';
+            } else {
+                emptyState.style.display = 'none';
+
+                // Diff update is better, but full re-render is safer for prototype
+                // We'll preserve existing elements if possible to avoid flickering if we were doing complex updates,
+                // but for now, full rebuild is fine for small page counts.
+                grid.innerHTML = '';
+
+                pages.forEach((page, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'page-card group bg-white p-2 rounded-xl shadow-sm border border-slate-200 cursor-grab active:cursor-grabbing';
+                    div.dataset.id = page.id;
+
+                    div.innerHTML = `
+                        <div class="relative aspect-[210/297] bg-slate-100 rounded-lg overflow-hidden mb-2">
+                            <img src="${page.src}" class="w-full h-full object-contain pointer-events-none select-none">
+                            
+                            <!-- Overlay Actions -->
+                            <div class="actions absolute inset-0 bg-black/40 flex items-center justify-center gap-2 backdrop-blur-[1px]">
+                                <button onclick="editPage('${page.id}')" class="w-8 h-8 rounded-full bg-white text-slate-700 hover:text-brand-600 flex items-center justify-center shadow-lg transition hover:scale-110" title="แก้ไข">
+                                    <i class="fas fa-crop-alt"></i>
+                                </button>
+                                <button onclick="deletePage('${page.id}')" class="w-8 h-8 rounded-full bg-white text-slate-700 hover:text-red-500 flex items-center justify-center shadow-lg transition hover:scale-110" title="ลบ">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+
+                            <div class="absolute top-2 left-2 w-6 h-6 bg-slate-900/80 text-white rounded flex items-center justify-center text-xs font-bold">
+                                ${index + 1}
+                            </div>
+                        </div>
+                        <div class="text-xs text-center text-slate-500 truncate px-1 select-none">
+                            ${page.name || 'Untitled'}
+                        </div>
+                    `;
+                    grid.appendChild(div);
+                });
+            }
+        }
+
+        // 5. Delete Page
+        window.deletePage = function (id) {
+            Swal.fire({
+                title: 'ลบหน้านี้?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                confirmButtonText: 'ลบ',
+                cancelButtonText: 'ยกเลิก',
+                heightAuto: false
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    pages = pages.filter(p => p.id !== id);
+                    updateUI();
+                }
+            });
+        };
+
+        // 6. Cropper / Edit
+        window.editPage = function (id) {
+            const page = pages.find(p => p.id === id);
+            if (!page) return;
+
+            editingPageId = id;
+            const img = document.getElementById('cropperImage');
+            img.src = page.src;
+
+            const modal = document.getElementById('cropperModal');
+            modal.style.display = 'flex';
+
+            // Init Cropper
+            if (currentCropper) currentCropper.destroy();
+            // Wait for image load
+            img.onload = () => {
+                currentCropper = new Cropper(img, {
+                    viewMode: 1,
+                    dragMode: 'move',
+                    autoCropArea: 0.9,
+                    background: false,
+                });
+            };
+        };
+
+        window.closeCropper = function () {
+            document.getElementById('cropperModal').style.display = 'none';
+            if (currentCropper) {
+                currentCropper.destroy();
+                currentCropper = null;
+            }
+            editingPageId = null;
+        };
+
+        window.saveCropper = function () {
+            if (!currentCropper || !editingPageId) return;
+
+            // Get cropped result
+            const canvas = currentCropper.getCroppedCanvas();
+            const newDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+
+            // Update page
+            const pageIndex = pages.findIndex(p => p.id === editingPageId);
+            if (pageIndex !== -1) {
+                pages[pageIndex].src = newDataUrl;
+                updateUI();
+            }
+
+            closeCropper();
+        };
+
+        window.cropperRotate = function (deg) {
+            if (currentCropper) currentCropper.rotate(deg);
+        };
+
+        // 7. USB & Scan Integration
+        const SCANNER_AGENT_URL = 'http://localhost:8081'; // As per README
+
+        async function checkUSBScanner() {
+            // WebUSB Check (as per README instruction)
+            const statusEl = document.getElementById('scanner-status');
+
+            try {
+                if (!navigator.usb) {
+                    throw new Error("WebUSB not supported in this browser");
+                }
+
+                // NOTE: This usually requires HTTPS or localhost, and user gesture.
+                // It also needs specific Vendor/Product IDs in filters to work reliably, 
+                // otherwise it shows all devices or none.
+                const device = await navigator.usb.requestDevice({ filters: [] });
+
+                statusEl.className = "mt-2 text-xs px-2 py-1 bg-green-50 text-green-600 rounded-md border border-green-100 flex items-center gap-2";
+                statusEl.innerHTML = `<i class="fas fa-check-circle text-[8px]"></i> เชื่อมต่อ: ${device.productName || 'Unknown Device'}`;
+
+                Swal.fire({ icon: 'success', title: 'Connect Success', text: `Connected to ${device.productName}` });
+
+            } catch (error) {
+                console.error("USB Error:", error);
+
+                if (error.name === 'NotFoundError' || error.message.includes('No device selected')) {
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'ยังไม่ได้เลือกอุปกรณ์',
+                        text: 'กรุณากดปุ่ม "ตรวจสอบ USB Device" อีกครั้ง แล้วเลือกเครื่องสแกนที่ต้องการเชื่อมต่อจากรายการ'
+                    });
+                } else if (error.name === 'SecurityError') {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'สิทธิ์การเข้าถึงถูกปฏิเสธ',
+                        text: 'กรุณาอนุญาตให้เว็บไซต์เข้าถึงอุปกรณ์ USB'
+                    });
+                } else {
+                    // Fallback / Mock
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Scanner Not Found',
+                        text: 'ไม่สามารถเชื่อมต่อ USB Scanner ได้โดยตรง (WebUSB Error). ระบบจะใช้ Local Agent แทน',
+                        footer: '<a href="#">Download Sarapad Agent?</a>'
+                    });
+                }
+            }
+        }
+
+        document.getElementById('btn-check-usb').addEventListener('click', checkUSBScanner);
+
+        async function performScan() {
+            const btn = document.querySelector('button[onclick="performScan()"]');
+            const originalContent = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> กำลังสแกน...';
+            btn.disabled = true;
+
+            try {
+                // Try calling Local Agent
+                // Ideally: fetch(`${SCANNER_AGENT_URL}/scan`, { method: 'POST', body: JSON.stringify({...settings}) })
+
+                // MOCK DELAY & RESULT for DEMO purpose since we don't have the agent running
+                await new Promise(r => setTimeout(r, 2000));
+
+                // Simulate success payload (normally agent returns base64 or URL)
+                // We'll generate a dummy image
+                const canvas = document.createElement('canvas');
+                canvas.width = 595; canvas.height = 842; // A4 at 72dpi
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, 595, 842);
+                ctx.fillStyle = '#000';
+                ctx.font = '20px sans-serif';
+                ctx.fillText('Scanned Document', 50, 50);
+                ctx.fillText('Source: Local Scanner Mock', 50, 80);
+                ctx.fillText(`Date: ${new Date().toLocaleString()}`, 50, 110);
+                // Draw some lines to look like text
+                for (let i = 0; i < 20; i++) {
+                    ctx.fillRect(50, 150 + (i * 30), 400 + Math.random() * 100, 2);
+                }
+
+                const mockImage = canvas.toDataURL('image/jpeg');
+
+                addPage({
+                    id: 'scan_' + Date.now(),
+                    src: mockImage,
+                    name: `Scan_${new Date().getHours()}${new Date().getMinutes()}.jpg`
+                });
+
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'สแกนสำเร็จ',
+                    showConfirmButton: false,
+                    timer: 3000
+                });
+
+            } catch (error) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Scan Failed',
+                    text: 'ไม่สามารถติดต่อ Local Scanne Agent ได้ กรุณาตรวจสอบว่าเปิดโปรแกรมอยู่หรือไม่'
+                });
+            } finally {
+                btn.innerHTML = originalContent;
+                btn.disabled = false;
+            }
+        }
+
+        // 8. Export PDF
+        async function exportResult(type) {
+            if (pages.length === 0) {
+                Swal.fire('ไม่มีเอกสาร', 'กรุณาสแกนหรือเพิ่มเอกสารก่อน', 'warning');
+                return;
+            }
+
+            const btn = document.querySelector('button[onclick^="exportResult"]');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+
+            try {
+                // Create PDF
+                const { PDFDocument } = PDFLib;
+                const pdfDoc = await PDFDocument.create();
+
+                for (const p of pages) {
+                    const imgBytes = await fetch(p.src).then(res => res.arrayBuffer());
+
+                    // Detect format
+                    let img;
+                    if (p.src.startsWith('data:image/png')) {
+                        img = await pdfDoc.embedPng(imgBytes);
+                    } else {
+                        img = await pdfDoc.embedJpg(imgBytes);
+                    }
+
+                    const page = pdfDoc.addPage([img.width, img.height]);
+                    page.drawImage(img, {
+                        x: 0,
+                        y: 0,
+                        width: img.width,
+                        height: img.height,
+                    });
+                }
+
+                const pdfBytes = await pdfDoc.save();
+                const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+                const url = URL.createObjectURL(blob);
+
+                // Download
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Document_Scan_${new Date().toISOString().slice(0, 10)}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+
+                Swal.fire({ icon: 'success', title: 'ดาวน์โหลดเสร็จสิ้น' });
+
+            } catch (e) {
+                console.error(e);
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: e.message });
+            } finally {
+                btn.innerHTML = '<i class="fas fa-file-pdf"></i> บันทึก PDF';
+            }
+        }
+
+    </script>
+</body>
+
+</html>

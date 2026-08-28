@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PDF อัพขนาดไฟล์ | SarapadTool</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png" />
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      href="img/apple-touch-icon.png"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: { fontFamily: { sans: ['"Noto Sans Thai"', "sans-serif"] } },
+        },
+      };
+    </script>
+    <style>
+      body {
+        font-family: "Noto Sans Thai", sans-serif;
+      }
+
+      @keyframes fadeInUp {
+        from {
+          opacity: 0;
+          transform: translateY(15px);
+        }
+
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .animate-fade-in-up {
+        animation: fadeInUp 0.4s ease-out both;
+      }
+
+      input[type="range"] {
+        accent-color: #7c3aed;
+      }
+
+      @media (min-width: 768px) {
+        .tool-container {
+          max-width: 100% !important;
+        }
+      }
+    </style>
+  </head>
+
+  <body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+    <div id="navbar"></div>
+    <main class="flex-grow">
+      <div class="tool-container max-w-3xl mx-auto px-4 py-8">
+        <div
+          class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
+        >
+          <!-- Header -->
+          <div
+            class="bg-gradient-to-r from-violet-500 to-purple-600 p-6 text-white"
+          >
+            <div class="flex items-center gap-3">
+              <div
+                class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm"
+              >
+                <i class="fas fa-file-arrow-up text-2xl"></i>
+              </div>
+              <div>
+                <h1 class="text-2xl font-bold">PDF อัพขนาดไฟล์</h1>
+                <p class="text-violet-100 text-sm">
+                  เพิ่มขนาดไฟล์ PDF ให้ใหญ่ขึ้นตามต้องการ —
+                  ประมวลผลในเบราว์เซอร์
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-8 space-y-6">
+            <!-- Login Required Notice -->
+            <div id="loginRequired" class="hidden">
+              <div
+                class="bg-amber-50 border border-amber-200 rounded-2xl p-8 text-center"
+              >
+                <div
+                  class="w-20 h-20 bg-amber-100 text-amber-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm"
+                >
+                  <i class="fas fa-lock text-4xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-gray-800 mb-2">
+                  ต้องเข้าสู่ระบบก่อนใช้งาน
+                </h3>
+                <p class="text-gray-500 text-sm mb-6">
+                  เครื่องมือนี้สำหรับสมาชิกที่ลงทะเบียนเท่านั้น<br />กรุณาเข้าสู่ระบบหรือสมัครสมาชิกเพื่อใช้งาน
+                </p>
+                <a
+                  href="login"
+                  class="inline-flex items-center gap-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-bold py-3 px-8 rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all shadow-lg shadow-blue-500/30"
+                >
+                  <i class="fas fa-sign-in-alt"></i> เข้าสู่ระบบ / สมัครสมาชิก
+                </a>
+              </div>
+            </div>
+
+            <!-- Tool Area (Visible only when logged in) -->
+            <div id="toolArea" class="hidden space-y-6">
+              <!-- How to use -->
+              <div
+                class="bg-gradient-to-r from-violet-50 to-purple-50 border border-violet-200 rounded-2xl p-5"
+              >
+                <div class="flex items-start gap-3">
+                  <div
+                    class="w-8 h-8 bg-violet-100 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5"
+                  >
+                    <i class="fas fa-info-circle text-violet-600 text-sm"></i>
+                  </div>
+                  <div>
+                    <h3 class="font-bold text-violet-800 mb-2">
+                      วิธีใช้งาน — PDF อัพขนาดไฟล์
+                    </h3>
+                    <ol
+                      class="text-sm text-violet-700 space-y-1.5 list-decimal list-inside"
+                    >
+                      <li>
+                        <strong>อัปโหลดไฟล์ PDF</strong> — ลากไฟล์มาวาง หรือคลิกเพื่อเลือกไฟล์ (รองรับ PDF ทุกเวอร์ชัน)
+                      </li>
+                      <li>
+                        <strong>ตรวจสอบขนาดไฟล์ต้นฉบับ</strong> — ระบบจะแสดงชื่อไฟล์และขนาดปัจจุบันให้ทราบ
+                      </li>
+                      <li>
+                        <strong>กำหนดขนาดเป้าหมาย</strong> — ตั้งขนาดไฟล์ที่ต้องการ (MB) ด้วย Slider, พิมพ์ตัวเลขโดยตรง หรือเลือกจากปุ่ม Preset (1, 2, 5, 10, 20, 50 MB)
+                      </li>
+                      <li>
+                        <strong>กดปุ่ม "อัพขนาดไฟล์ PDF"</strong> — ระบบจะเพิ่มข้อมูลภายใน PDF ให้มีขนาดถึงเป้าหมายที่กำหนด
+                      </li>
+                      <li>
+                        <strong>ตรวจสอบผลลัพธ์</strong> — ระบบจะแสดงขนาดก่อน-หลัง และเปอร์เซ็นต์ที่เพิ่มขึ้น
+                      </li>
+                      <li>
+                        <strong>ดาวน์โหลด</strong> — ดาวน์โหลดไฟล์ PDF ที่มีขนาดใหญ่ขึ้นตามเป้าหมาย
+                      </li>
+                    </ol>
+                    <div
+                      class="mt-3 bg-white/60 border border-violet-100 rounded-lg p-3"
+                    >
+                      <p class="text-xs text-violet-600">
+                        <i class="fas fa-lightbulb text-amber-500 mr-1"></i>
+                        <strong>ใช้เมื่อไหร่?</strong> — เมื่อต้องส่งไฟล์ PDF ที่มีขนาดขั้นต่ำตามที่ระบบหรือหน่วยงานกำหนด เช่น:
+                      </p>
+                      <ul class="text-xs text-violet-600 mt-1.5 space-y-0.5 ml-4 list-disc">
+                        <li>ส่งเอกสารออนไลน์ที่กำหนดให้ไฟล์ต้องมีขนาดไม่น้อยกว่า <strong>1 MB</strong> หรือ <strong>2 MB</strong></li>
+                        <li>อัปโหลดเอกสารทางราชการที่กำหนดขนาดไฟล์ขั้นต่ำ</li>
+                        <li>ทดสอบระบบรับไฟล์ที่ต้องการไฟล์ขนาดใหญ่</li>
+                        <li>เติมขนาดไฟล์ให้ถึงเกณฑ์ก่อนอัปโหลดเข้าระบบ E-Filing</li>
+                      </ul>
+                    </div>
+                    <div class="mt-2 bg-white/60 border border-violet-100 rounded-lg p-3 space-y-1.5">
+                      <p class="text-xs text-violet-700 font-bold"><i class="fas fa-book mr-1"></i>วิธีการเพิ่มขนาดไฟล์:</p>
+                      <ul class="text-xs text-violet-600 space-y-0.5 ml-4 list-disc">
+                        <li><strong>Metadata Padding</strong> — เพิ่มข้อมูล Keyword/Subject ในส่วน Metadata ของ PDF</li>
+                        <li><strong>Hidden Text Layer</strong> — เพิ่มข้อความที่มองไม่เห็น (Offscreen, Opacity 0) ในแต่ละหน้า</li>
+                        <li><strong>Comment Padding</strong> — เพิ่ม Comment Block ที่ท้ายไฟล์ PDF (ไม่กระทบเนื้อหา)</li>
+                      </ul>
+                      <p class="text-xs text-violet-500 mt-1"><i class="fas fa-shield-alt text-green-500 mr-1"></i> <strong>ความปลอดภัย:</strong> เนื้อหาต้นฉบับ ข้อความ รูปภาพ ฟอนต์ และเลย์เอาต์ในไฟล์จะไม่ถูกแก้ไขใดๆ ทั้งสิ้น — ขนาดสูงสุดรองรับ 100 MB</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Upload -->
+              <div
+                id="uploadArea"
+                class="border-2 border-dashed border-gray-300 rounded-2xl p-10 text-center hover:bg-violet-50 hover:border-violet-300 transition cursor-pointer relative group"
+              >
+                <input
+                  type="file"
+                  id="pdfInput"
+                  accept=".pdf"
+                  class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                />
+                <div class="pointer-events-none space-y-3">
+                  <div
+                    class="w-20 h-20 bg-violet-100 text-violet-500 rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform shadow-sm"
+                  >
+                    <i class="fas fa-file-pdf text-4xl"></i>
+                  </div>
+                  <p class="text-xl font-bold text-gray-700" id="uploadLabel">
+                    ลากไฟล์ PDF มาวางที่นี่
+                  </p>
+                  <p class="text-gray-500 text-sm" id="uploadSub">
+                    หรือคลิกเพื่อเลือกไฟล์ PDF
+                  </p>
+                </div>
+              </div>
+
+              <!-- Options -->
+              <div id="optionsArea" class="hidden space-y-5 animate-fade-in-up">
+                <!-- File info -->
+                <div
+                  class="bg-violet-50 border border-violet-100 rounded-xl p-4 flex items-center gap-3"
+                >
+                  <div
+                    class="w-10 h-10 bg-violet-100 rounded-lg flex items-center justify-center flex-shrink-0"
+                  >
+                    <i class="fas fa-file-pdf text-violet-500"></i>
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <p
+                      class="font-semibold text-gray-800 truncate"
+                      id="fileNameDisplay"
+                    >
+                      file.pdf
+                    </p>
+                    <p class="text-sm text-gray-500" id="fileSizeDisplay">
+                      0 KB
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Target Size -->
+                <div class="bg-gray-50 rounded-xl p-5 border border-gray-200">
+                  <div class="flex justify-between items-center mb-3">
+                    <label class="font-semibold text-gray-700"
+                      >ขนาดเป้าหมาย (MB)</label
+                    >
+                    <div class="flex items-center gap-2">
+                      <input
+                        type="number"
+                        id="targetSizeInput"
+                        min="1"
+                        max="100"
+                        value="5"
+                        step="0.5"
+                        class="w-20 text-center text-lg font-black text-violet-600 border border-violet-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-violet-300"
+                        oninput="syncSlider()"
+                      />
+                      <span class="text-lg font-bold text-violet-600">MB</span>
+                    </div>
+                  </div>
+                  <input
+                    type="range"
+                    id="targetSizeSlider"
+                    min="1"
+                    max="100"
+                    value="5"
+                    step="0.5"
+                    class="w-full h-2 rounded-full cursor-pointer"
+                    oninput="syncInput()"
+                  />
+                  <div class="flex justify-between text-xs text-gray-400 mt-1">
+                    <span>1 MB</span>
+                    <span>50 MB</span>
+                    <span>100 MB</span>
+                  </div>
+                  <p class="text-xs text-gray-400 mt-2 text-center">
+                    <i class="fas fa-info-circle mr-1"></i>
+                    ขนาดเป้าหมายต้องมากกว่าขนาดไฟล์ต้นฉบับ — สูงสุด 100 MB
+                  </p>
+                </div>
+
+                <!-- Quick Presets -->
+                <div class="flex flex-wrap gap-2 justify-center">
+                  <button
+                    onclick="setTargetSize(1)"
+                    class="px-4 py-2 bg-violet-100 text-violet-700 rounded-lg text-sm font-semibold hover:bg-violet-200 transition"
+                  >
+                    1 MB
+                  </button>
+                  <button
+                    onclick="setTargetSize(2)"
+                    class="px-4 py-2 bg-violet-100 text-violet-700 rounded-lg text-sm font-semibold hover:bg-violet-200 transition"
+                  >
+                    2 MB
+                  </button>
+                  <button
+                    onclick="setTargetSize(5)"
+                    class="px-4 py-2 bg-violet-100 text-violet-700 rounded-lg text-sm font-semibold hover:bg-violet-200 transition"
+                  >
+                    5 MB
+                  </button>
+                  <button
+                    onclick="setTargetSize(10)"
+                    class="px-4 py-2 bg-violet-100 text-violet-700 rounded-lg text-sm font-semibold hover:bg-violet-200 transition"
+                  >
+                    10 MB
+                  </button>
+                  <button
+                    onclick="setTargetSize(20)"
+                    class="px-4 py-2 bg-violet-100 text-violet-700 rounded-lg text-sm font-semibold hover:bg-violet-200 transition"
+                  >
+                    20 MB
+                  </button>
+                  <button
+                    onclick="setTargetSize(50)"
+                    class="px-4 py-2 bg-violet-100 text-violet-700 rounded-lg text-sm font-semibold hover:bg-violet-200 transition"
+                  >
+                    50 MB
+                  </button>
+                </div>
+
+                <!-- Upsize Button -->
+                <button
+                  id="upsizeBtn"
+                  onclick="upsizePDF()"
+                  class="w-full bg-gradient-to-r from-violet-500 to-purple-600 text-white font-bold py-3.5 px-4 rounded-xl hover:from-violet-600 hover:to-purple-700 transition-all shadow-lg shadow-violet-500/30 flex items-center justify-center gap-2"
+                >
+                  <i class="fas fa-file-arrow-up" id="upsizeIcon"></i>
+                  <span id="upsizeLabel">อัพขนาดไฟล์ PDF</span>
+                </button>
+              </div>
+
+              <!-- Progress -->
+              <div id="progressArea" class="hidden">
+                <div class="flex justify-between items-center mb-2">
+                  <span
+                    class="text-sm font-semibold text-gray-700"
+                    id="progressText"
+                    >กำลังประมวลผล...</span
+                  >
+                  <span
+                    class="text-sm font-bold text-violet-600"
+                    id="progressPct"
+                    >0%</span
+                  >
+                </div>
+                <div
+                  class="w-full bg-gray-200 rounded-full h-3 overflow-hidden"
+                >
+                  <div
+                    id="progressBar"
+                    class="bg-gradient-to-r from-violet-500 to-purple-500 h-3 rounded-full transition-all duration-500"
+                    style="width: 0%"
+                  ></div>
+                </div>
+              </div>
+
+              <!-- Result -->
+              <div id="resultArea" class="hidden animate-fade-in-up">
+                <div
+                  class="bg-green-50 border border-green-200 rounded-2xl p-6"
+                >
+                  <div class="flex items-center gap-3 mb-4">
+                    <div
+                      class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center"
+                    >
+                      <i class="fas fa-check text-xl text-green-600"></i>
+                    </div>
+                    <div>
+                      <h3 class="font-bold text-gray-800">อัพขนาดสำเร็จ!</h3>
+                      <p class="text-sm text-gray-500" id="resultSummary">
+                        เพิ่มขนาดได้ตามเป้าหมาย
+                      </p>
+                    </div>
+                  </div>
+                  <!-- Size comparison -->
+                  <div class="grid grid-cols-3 gap-3 mb-5 text-center">
+                    <div class="bg-white rounded-xl p-3 border border-gray-100">
+                      <p class="text-xs text-gray-400 mb-1">ขนาดเดิม</p>
+                      <p class="font-bold text-gray-700" id="origSize">-</p>
+                    </div>
+                    <div
+                      class="bg-white rounded-xl p-3 border border-gray-100 flex items-center justify-center"
+                    >
+                      <i class="fas fa-arrow-right text-violet-400 text-xl"></i>
+                    </div>
+                    <div
+                      class="bg-white rounded-xl p-3 border border-green-100 bg-green-50"
+                    >
+                      <p class="text-xs text-gray-400 mb-1">ขนาดใหม่</p>
+                      <p class="font-bold text-green-600" id="newSize">-</p>
+                    </div>
+                  </div>
+                  <div class="flex gap-3">
+                    <a
+                      id="downloadBtn"
+                      href="#"
+                      download
+                      class="flex-1 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold py-3 px-4 rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all shadow-lg flex items-center justify-center gap-2"
+                    >
+                      <i class="fas fa-download"></i> ดาวน์โหลด
+                    </a>
+                    <button
+                      onclick="resetTool()"
+                      class="bg-white border text-gray-600 font-bold py-3 px-4 rounded-xl hover:bg-gray-50 transition-all flex items-center gap-2"
+                    >
+                      <i class="fas fa-redo"></i> ใหม่
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <div id="footer"></div>
+
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="js/app.js?v=2"></script>
+    <script>
+      App.renderNavbar("navbar");
+      App.renderFooter("footer");
+
+      // --- Auth Gate ---
+      const user = App.Auth.getCurrentUser();
+      if (!user) {
+        document.getElementById("loginRequired").classList.remove("hidden");
+      } else {
+        document.getElementById("toolArea").classList.remove("hidden");
+      }
+
+      let currentFile = null;
+      let currentFileBytes = null;
+
+      function syncSlider() {
+        const val = document.getElementById("targetSizeInput").value;
+        document.getElementById("targetSizeSlider").value = val;
+      }
+      function syncInput() {
+        const val = document.getElementById("targetSizeSlider").value;
+        document.getElementById("targetSizeInput").value = val;
+      }
+      function setTargetSize(mb) {
+        document.getElementById("targetSizeInput").value = mb;
+        document.getElementById("targetSizeSlider").value = mb;
+      }
+
+      document
+        .getElementById("pdfInput")
+        .addEventListener("change", function (e) {
+          if (e.target.files.length > 0) {
+            currentFile = e.target.files[0];
+            document.getElementById("optionsArea").classList.remove("hidden");
+            document.getElementById("resultArea").classList.add("hidden");
+            document.getElementById("progressArea").classList.add("hidden");
+            document.getElementById("uploadLabel").textContent =
+              currentFile.name;
+            document.getElementById("uploadSub").textContent = App.formatBytes(
+              currentFile.size,
+            );
+            document.getElementById("fileNameDisplay").textContent =
+              currentFile.name;
+            document.getElementById("fileSizeDisplay").textContent =
+              App.formatBytes(currentFile.size);
+            document
+              .getElementById("uploadArea")
+              .classList.add("bg-violet-50", "border-violet-300");
+
+            // Auto-set minimum target
+            const currentMB = currentFile.size / (1024 * 1024);
+            const suggestedMB = Math.ceil(currentMB + 1);
+            if (
+              suggestedMB >
+              parseFloat(document.getElementById("targetSizeInput").value)
+            ) {
+              setTargetSize(Math.min(suggestedMB, 100));
+            }
+          }
+        });
+
+      async function upsizePDF() {
+        if (!currentFile) return;
+        if (!(await App.Usage.use("pdfupsize"))) return;
+
+        const targetMB = parseFloat(
+          document.getElementById("targetSizeInput").value,
+        );
+        const targetBytes = targetMB * 1024 * 1024;
+
+        if (targetBytes <= currentFile.size) {
+          Swal.fire({
+            icon: "warning",
+            title: "ขนาดเป้าหมายน้อยกว่าขนาดเดิม",
+            html: `ไฟล์ต้นฉบับมีขนาด <b>${App.formatBytes(currentFile.size)}</b><br>กรุณากำหนดขนาดเป้าหมายให้มากกว่าขนาดเดิม`,
+          });
+          return;
+        }
+
+        const btn = document.getElementById("upsizeBtn");
+        btn.disabled = true;
+        document.getElementById("upsizeIcon").className =
+          "fas fa-spinner fa-spin";
+        document.getElementById("upsizeLabel").textContent = "กำลังอัพขนาด...";
+        document.getElementById("progressArea").classList.remove("hidden");
+        document.getElementById("resultArea").classList.add("hidden");
+
+        const setProgress = (pct, text) => {
+          document.getElementById("progressBar").style.width = pct + "%";
+          document.getElementById("progressPct").textContent = pct + "%";
+          document.getElementById("progressText").textContent = text;
+        };
+
+        try {
+          setProgress(10, "กำลังอ่านไฟล์...");
+          const arrayBuffer = await currentFile.arrayBuffer();
+          const origSize = arrayBuffer.byteLength;
+
+          setProgress(25, "กำลังโหลด PDF...");
+          const pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer, {
+            ignoreEncryption: true,
+          });
+
+          setProgress(40, "กำลังเพิ่มข้อมูลเสริม...");
+
+          // Strategy: Add invisible data to PDF to reach target size
+          // We'll use custom metadata and stream objects with padding content
+          const paddingNeeded = targetBytes - origSize;
+
+          // 1. Add large metadata
+          const metadataChunkSize = Math.min(paddingNeeded, 65536); // 64KB chunk of metadata
+          const metaText = generatePaddingText(metadataChunkSize);
+          pdfDoc.setTitle(pdfDoc.getTitle() || "Document");
+          pdfDoc.setSubject(pdfDoc.getSubject() || "Document");
+          pdfDoc.setKeywords([
+            metaText.substring(0, Math.min(metaText.length, 32000)),
+          ]);
+
+          setProgress(55, "กำลังเพิ่มข้อมูลภายใน...");
+
+          // 2. Add invisible annotation streams to each page
+          const pages = pdfDoc.getPages();
+          const chunkPerPage = Math.ceil(
+            (paddingNeeded * 0.85) / Math.max(pages.length, 1),
+          );
+
+          for (let i = 0; i < pages.length; i++) {
+            const page = pages[i];
+            // Add hidden text at coordinate far off-screen so it doesn't affect visual
+            const paddingText = generatePaddingText(
+              Math.min(chunkPerPage, 500000),
+            );
+            page.drawText(paddingText, {
+              x: -99999,
+              y: -99999,
+              size: 1,
+              opacity: 0,
+            });
+
+            const progress = 55 + Math.round((i / pages.length) * 30);
+            setProgress(
+              progress,
+              `กำลังเพิ่มข้อมูลหน้า ${i + 1}/${pages.length}...`,
+            );
+          }
+
+          setProgress(88, "กำลังบันทึกไฟล์...");
+
+          // Save PDF
+          let resultBytes = await pdfDoc.save({
+            useObjectStreams: false,
+            addDefaultPage: false,
+          });
+
+          // 3. If still not enough, pad with PDF comments at the end
+          let currentSize = resultBytes.byteLength;
+          if (currentSize < targetBytes) {
+            setProgress(92, "กำลังปรับขนาดให้ได้ตามเป้า...");
+            const remaining = targetBytes - currentSize;
+            // PDF allows comments starting with %
+            // We'll append padding as a comment block
+            const paddingStr =
+              "\n% " + "P".repeat(Math.max(0, remaining - 10)) + "\n";
+            const encoder = new TextEncoder();
+            const paddingBytes = encoder.encode(paddingStr);
+
+            const finalBuffer = new Uint8Array(
+              resultBytes.byteLength + paddingBytes.byteLength,
+            );
+            finalBuffer.set(new Uint8Array(resultBytes), 0);
+            finalBuffer.set(paddingBytes, resultBytes.byteLength);
+            resultBytes = finalBuffer;
+          }
+
+          setProgress(98, "กำลังสร้างไฟล์สำเร็จ...");
+
+          const newSize = resultBytes.byteLength;
+          const increase = Math.round((newSize / origSize - 1) * 100);
+
+          const blob = new Blob([resultBytes], { type: "application/pdf" });
+          const url = URL.createObjectURL(blob);
+          const outName = currentFile.name.replace(".pdf", "_upsized.pdf");
+
+          setProgress(100, "เสร็จสิ้น!");
+
+          document.getElementById("origSize").textContent =
+            App.formatBytes(origSize);
+          document.getElementById("newSize").textContent =
+            App.formatBytes(newSize);
+          document.getElementById("resultSummary").textContent =
+            `เพิ่มขนาดได้ ${increase}% (${App.formatBytes(origSize)} → ${App.formatBytes(newSize)})`;
+          document.getElementById("downloadBtn").href = url;
+          document.getElementById("downloadBtn").download = outName;
+          document.getElementById("resultArea").classList.remove("hidden");
+
+          App.Logs.add("อัพขนาด PDF", origSize, newSize, "success", outName);
+
+          // Track History
+          await App.FileTracker.trackClientFile("pdfupsize", blob, outName);
+        } catch (err) {
+          console.error(err);
+          Swal.fire({
+            icon: "error",
+            title: "เกิดข้อผิดพลาด",
+            text: "ไม่สามารถอัพขนาดไฟล์ได้: " + err.message,
+          });
+        } finally {
+          btn.disabled = false;
+          document.getElementById("upsizeIcon").className =
+            "fas fa-file-arrow-up";
+          document.getElementById("upsizeLabel").textContent =
+            "อัพขนาดไฟล์ PDF";
+        }
+      }
+
+      function generatePaddingText(sizeBytes) {
+        // Generate a long string of invisible padding characters
+        const chars =
+          "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 ";
+        const len = Math.max(1, Math.floor(sizeBytes));
+        let result = "";
+        const blockSize = 1024;
+        const block = [];
+        for (let i = 0; i < blockSize; i++) {
+          block.push(chars[i % chars.length]);
+        }
+        const blockStr = block.join("");
+        while (result.length < len) {
+          result += blockStr;
+        }
+        return result.substring(0, len);
+      }
+
+      function resetTool() {
+        currentFile = null;
+        currentFileBytes = null;
+        document.getElementById("pdfInput").value = "";
+        document.getElementById("optionsArea").classList.add("hidden");
+        document.getElementById("resultArea").classList.add("hidden");
+        document.getElementById("progressArea").classList.add("hidden");
+        document.getElementById("uploadLabel").textContent =
+          "ลากไฟล์ PDF มาวางที่นี่";
+        document.getElementById("uploadSub").textContent =
+          "หรือคลิกเพื่อเลือกไฟล์ PDF";
+        document
+          .getElementById("uploadArea")
+          .classList.remove("bg-violet-50", "border-violet-300");
+        document.getElementById("progressBar").style.width = "0%";
+      }
+
+      // Init History
+      if (user) {
+        App.History.init("pdfupsize");
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ลบลายน้ำ VDO | SarapadTool</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Noto Sans Thai"', 'sans-serif'] } } } }</script>
+    <style>
+        body { font-family: 'Noto Sans Thai', sans-serif }
+        @keyframes fadeInUp { from { opacity:0; transform:translateY(15px) } to { opacity:1; transform:translateY(0) } }
+        .animate-fade-in-up { animation: fadeInUp .4s ease-out both }
+        @media (min-width:768px) { .tool-container { max-width:100%!important } }
+        #videoContainer { position: relative; display: inline-block; }
+        #videoContainer video, #videoContainer canvas { display: block; max-width: 100%; border-radius: 12px; }
+        #videoOverlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            cursor: crosshair; z-index: 10;
+        }
+        .sel-rect {
+            position: absolute; border: 2px dashed #ef4444;
+            background: rgba(239, 68, 68, 0.15); z-index: 20;
+        }
+        .sel-rect .del-btn {
+            position: absolute; top: -10px; right: -10px;
+            width: 22px; height: 22px; border-radius: 50%;
+            background: #ef4444; color: white; border: none; cursor: pointer;
+            font-size: 10px; display: flex; align-items: center; justify-content: center;
+            opacity: 0; transition: opacity .2s;
+        }
+        .sel-rect:hover .del-btn { opacity: 1; }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+    <div id="navbar"></div>
+    <main class="flex-grow">
+        <div class="tool-container max-w-4xl mx-auto px-4 py-8">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+
+                <!-- Header -->
+                <div class="bg-gradient-to-r from-indigo-500 to-blue-600 p-6 text-white">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                            <i class="fas fa-film text-2xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-2xl font-bold">ลบลายน้ำ VDO</h1>
+                            <p class="text-indigo-100 text-sm">เลือกบริเวณลายน้ำบนวิดีโอ แล้วระบบจะเบลอ/ลบออกทุกเฟรม — ประมวลผลในเบราว์เซอร์</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-8 space-y-6">
+
+                    <!-- Login Required -->
+                    <div id="loginRequired" class="hidden">
+                        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-8 text-center">
+                            <div class="w-20 h-20 bg-amber-100 text-amber-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm">
+                                <i class="fas fa-lock text-4xl"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-gray-800 mb-2">ต้องเข้าสู่ระบบก่อนใช้งาน</h3>
+                            <p class="text-gray-500 text-sm mb-6">เครื่องมือนี้สำหรับสมาชิกที่ลงทะเบียนเท่านั้น<br>กรุณาเข้าสู่ระบบหรือสมัครสมาชิกเพื่อใช้งาน</p>
+                            <a href="login" class="inline-flex items-center gap-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-bold py-3 px-8 rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all shadow-lg shadow-blue-500/30">
+                                <i class="fas fa-sign-in-alt"></i> เข้าสู่ระบบ / สมัครสมาชิก
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Tool Area -->
+                    <div id="toolArea" class="hidden space-y-6">
+
+                        <!-- Instructions -->
+                        <div class="bg-gradient-to-r from-indigo-50 to-blue-50 border border-indigo-200 rounded-2xl p-5">
+                            <div class="flex items-start gap-3">
+                                <div class="w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
+                                    <i class="fas fa-info-circle text-indigo-600 text-sm"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-indigo-800 mb-2">วิธีใช้งาน — ลบลายน้ำ VDO</h3>
+                                    <ol class="text-sm text-indigo-700 space-y-1.5 list-decimal list-inside">
+                                        <li><strong>อัปโหลดวิดีโอ</strong> — ลากไฟล์มาวาง หรือคลิกเพื่อเลือก (MP4, WebM — ไม่เกิน 100 MB)</li>
+                                        <li><strong>ตรวจสอบข้อมูลวิดีโอ</strong> — ระบบจะแสดงชื่อไฟล์ ขนาด และความยาว (นาที:วินาที)</li>
+                                        <li><strong>เล่นวิดีโอ แล้วหยุดที่เฟรมที่เห็นลายน้ำชัด</strong> — กดปุ่ม Pause หรือคลิกที่วิดีโอ</li>
+                                        <li><strong>วาดกรอบเลือกบริเวณลายน้ำ</strong> — คลิกแล้วลากเพื่อวาดสี่เหลี่ยมครอบลายน้ำ (วาดได้หลายจุด, ลบกรอบได้โดยกดปุ่ม ✕)</li>
+                                        <li><strong>เลือกวิธีลบ</strong>:
+                                            <ul class="ml-6 mt-1 space-y-0.5 list-disc text-indigo-600">
+                                                <li><strong>Gaussian Blur</strong> — เบลอบริเวณลายน้ำทุกเฟรม (แนะนำ — ดูเป็นธรรมชาติ)</li>
+                                                <li><strong>Fill Color</strong> — เติมสีพื้นจากขอบบริเวณที่เลือก</li>
+                                                <li><strong>Pixelate</strong> — ทำโมเสคบริเวณลายน้ำ (ปกปิดสนิท)</li>
+                                            </ul>
+                                        </li>
+                                        <li><strong>ปรับความเข้ม</strong> — ใช้ Slider ปรับขนาด Blur / Pixelate (5–60 px)</li>
+                                        <li><strong>กดปุ่ม "ลบลายน้ำ VDO"</strong> — ระบบจะประมวลผลทุกเฟรมและสร้างวิดีโอใหม่</li>
+                                        <li><strong>ตรวจสอบผลลัพธ์และดาวน์โหลด</strong> — ดูตัวอย่างวิดีโอใหม่แล้วดาวน์โหลด</li>
+                                    </ol>
+                                    <div class="mt-3 bg-white/60 border border-indigo-100 rounded-lg p-3">
+                                        <p class="text-xs text-indigo-600"><i class="fas fa-lightbulb text-amber-500 mr-1"></i>
+                                            <strong>ใช้เมื่อไหร่?</strong> — เมื่อต้องการลบลายน้ำออกจากวิดีโอ เช่น:
+                                        </p>
+                                        <ul class="text-xs text-indigo-600 mt-1.5 space-y-0.5 ml-4 list-disc">
+                                            <li>ลบโลโก้ช่องหรือแบรนด์ที่ติดมุมวิดีโอ</li>
+                                            <li>ลบข้อความซ้อนทับ (Overlay Text) จากวิดีโอบันทึกหน้าจอ</li>
+                                            <li>ลบ Timestamp / วันเวลาที่ซ้อนทับบนวิดีโอกล้องวงจรปิด</li>
+                                            <li>ลบ Watermark จากวิดีโอ Preview ก่อนซื้อลิขสิทธิ์</li>
+                                        </ul>
+                                    </div>
+                                    <div class="mt-2 bg-white/60 border border-indigo-100 rounded-lg p-3 space-y-1.5">
+                                        <p class="text-xs text-indigo-700 font-bold"><i class="fas fa-book mr-1"></i>เปรียบเทียบวิธีลบ:</p>
+                                        <ul class="text-xs text-indigo-600 space-y-0.5 ml-4 list-disc">
+                                            <li><strong>Gaussian Blur</strong> — เบลอนุ่ม ดูเป็นธรรมชาติที่สุด เหมาะกับลายน้ำเล็กๆ ที่มุมจอ ⭐ แนะนำ</li>
+                                            <li><strong>Fill Color</strong> — เติมสีพื้นเรียบ เหมาะกับลายน้ำที่อยู่บนพื้นสีเดียว (ท้องฟ้า, กำแพง)</li>
+                                            <li><strong>Pixelate</strong> — โมเสค ปกปิดสนิท เหมาะกับลายน้ำที่ต้องซ่อนเนื้อหา</li>
+                                        </ul>
+                                    </div>
+                                    <div class="mt-2 bg-white/60 border border-indigo-100 rounded-lg p-3">
+                                        <p class="text-xs text-indigo-500"><i class="fas fa-exclamation-triangle text-red-400 mr-1"></i>
+                                            <strong>ข้อจำกัด:</strong> ระบบประมวลผลทีละเฟรม — วิดีโอยิ่งยาว ยิ่งใช้เวลานาน แนะนำวิดีโอไม่เกิน 3 นาทีเพื่อผลลัพธ์ที่เร็ว | เสียงจะถูกคงไว้ตามเดิม
+                                        </p>
+                                    </div>
+                                    <div class="mt-2 bg-white/60 border border-indigo-100 rounded-lg p-3">
+                                        <p class="text-xs text-indigo-500"><i class="fas fa-shield-alt text-green-500 mr-1"></i>
+                                            <strong>ความปลอดภัย:</strong> วิดีโอถูกประมวลผลในเบราว์เซอร์ของคุณเท่านั้น — ไม่อัปโหลดไปเซิร์ฟเวอร์ใดๆ
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Upload -->
+                        <div id="uploadArea"
+                            class="border-2 border-dashed border-gray-300 rounded-2xl p-10 text-center hover:bg-indigo-50 hover:border-indigo-300 transition cursor-pointer relative group">
+                            <input type="file" id="videoInput" accept="video/mp4,video/webm,video/ogg"
+                                class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                            <div class="pointer-events-none space-y-3">
+                                <div class="w-20 h-20 bg-indigo-100 text-indigo-500 rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform shadow-sm">
+                                    <i class="fas fa-video text-4xl"></i>
+                                </div>
+                                <p class="text-xl font-bold text-gray-700" id="uploadLabel">ลากวิดีโอมาวางที่นี่</p>
+                                <p class="text-gray-500 text-sm" id="uploadSub">รองรับ MP4, WebM (ไม่เกิน 100 MB)</p>
+                            </div>
+                        </div>
+
+                        <!-- Editor Area -->
+                        <div id="editorArea" class="hidden space-y-5 animate-fade-in-up">
+                            <!-- File info -->
+                            <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 flex items-center gap-3">
+                                <div class="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                                    <i class="fas fa-video text-indigo-500"></i>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="font-semibold text-gray-800 truncate" id="fileNameDisplay">video.mp4</p>
+                                    <p class="text-sm text-gray-500" id="fileSizeDisplay">0 KB</p>
+                                </div>
+                                <div class="bg-indigo-100 text-indigo-700 text-xs font-bold px-3 py-1 rounded-full" id="videoDuration">
+                                    <i class="fas fa-clock mr-1"></i><span id="durationText">0:00</span>
+                                </div>
+                            </div>
+
+                            <!-- Step: Pause and Select -->
+                            <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-center text-sm font-medium text-blue-700">
+                                <i class="fas fa-hand-pointer mr-1"></i>
+                                ขั้นตอน: <strong>เล่นวิดีโอ → หยุดที่เฟรมที่เห็นลายน้ำ → วาดกรอบเลือกบริเวณลายน้ำ</strong>
+                            </div>
+
+                            <!-- Video Preview + Selection -->
+                            <div class="bg-gray-100 rounded-xl p-4 flex justify-center overflow-auto">
+                                <div id="videoContainer">
+                                    <video id="videoPreview" controls class="rounded-xl max-h-[500px]">
+                                        Your browser does not support the video tag.
+                                    </video>
+                                    <div id="videoOverlay"></div>
+                                </div>
+                            </div>
+
+                            <!-- Toolbar -->
+                            <div class="bg-gray-50 rounded-xl p-4 border border-gray-200 flex flex-wrap items-center gap-3">
+                                <span class="text-sm font-semibold text-gray-600">
+                                    <i class="fas fa-mouse-pointer mr-1 text-indigo-500"></i>คลิกลากเพื่อเลือกบริเวณลายน้ำ
+                                </span>
+                                <div class="flex-1"></div>
+                                <select id="removeMethod" class="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300">
+                                    <option value="blur">Gaussian Blur (เบลอ)</option>
+                                    <option value="fill">เติมสีพื้น (Fill Color)</option>
+                                    <option value="pixelate">Pixelate (โมเสค)</option>
+                                </select>
+                                <button onclick="clearSelections()" class="text-sm bg-gray-200 text-gray-600 px-3 py-2 rounded-lg hover:bg-gray-300 transition font-medium">
+                                    <i class="fas fa-trash-alt mr-1"></i>ล้างกรอบ
+                                </button>
+                                <span id="selCount" class="text-xs text-gray-400 hidden">เลือก <span id="selNum">0</span> จุด</span>
+                            </div>
+
+                            <!-- Blur Intensity -->
+                            <div class="bg-gray-50 rounded-xl p-4 border border-gray-200">
+                                <div class="flex justify-between items-center mb-2">
+                                    <label class="text-sm font-semibold text-gray-600">ความเข้ม</label>
+                                    <span class="text-sm font-bold text-indigo-600" id="blurLabel">20 px</span>
+                                </div>
+                                <input type="range" id="blurSize" min="5" max="60" value="20" step="1"
+                                    class="w-full h-2 rounded-full cursor-pointer accent-indigo-500"
+                                    oninput="document.getElementById('blurLabel').textContent = this.value + ' px'">
+                            </div>
+
+                            <!-- Action Button -->
+                            <button id="processBtn" onclick="processVideo()"
+                                class="w-full bg-gradient-to-r from-indigo-500 to-blue-600 text-white font-bold py-3.5 px-4 rounded-xl hover:from-indigo-600 hover:to-blue-700 transition-all shadow-lg shadow-indigo-500/30 flex items-center justify-center gap-2">
+                                <i class="fas fa-magic" id="processIcon"></i>
+                                <span id="processLabel">ลบลายน้ำ VDO</span>
+                            </button>
+                        </div>
+
+                        <!-- Progress -->
+                        <div id="progressArea" class="hidden">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm font-semibold text-gray-700" id="progressText">กำลังประมวลผล...</span>
+                                <span class="text-sm font-bold text-indigo-600" id="progressPct">0%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                                <div id="progressBar" class="bg-gradient-to-r from-indigo-500 to-blue-500 h-3 rounded-full transition-all duration-300" style="width:0%"></div>
+                            </div>
+                            <p class="text-xs text-gray-400 mt-2 text-center" id="progressDetail"></p>
+                        </div>
+
+                        <!-- Result -->
+                        <div id="resultArea" class="hidden animate-fade-in-up">
+                            <div class="bg-green-50 border border-green-200 rounded-2xl p-6">
+                                <div class="flex items-center gap-3 mb-4">
+                                    <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                                        <i class="fas fa-check text-xl text-green-600"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-gray-800">ลบลายน้ำ VDO สำเร็จ!</h3>
+                                        <p class="text-sm text-gray-500" id="resultSummary">-</p>
+                                    </div>
+                                </div>
+                                <!-- Preview -->
+                                <div class="mb-5 bg-white rounded-xl p-3 border border-gray-100 text-center">
+                                    <video id="resultVideo" controls class="max-w-full mx-auto rounded-lg max-h-[400px]"></video>
+                                </div>
+                                <div class="flex gap-3">
+                                    <a id="downloadBtn" href="#" download
+                                        class="flex-1 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold py-3 px-4 rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all shadow-lg flex items-center justify-center gap-2">
+                                        <i class="fas fa-download"></i> ดาวน์โหลด
+                                    </a>
+                                    <button onclick="resetTool()"
+                                        class="bg-white border text-gray-600 font-bold py-3 px-4 rounded-xl hover:bg-gray-50 transition-all flex items-center gap-2">
+                                        <i class="fas fa-redo"></i> ใหม่
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    <div id="footer"></div>
+
+    <script src="js/app.js?v=2"></script>
+    <script>
+        App.renderNavbar('navbar');
+        App.renderFooter('footer');
+
+        const user = App.Auth.getCurrentUser();
+        if (!user) {
+            document.getElementById('loginRequired').classList.remove('hidden');
+        } else {
+            document.getElementById('toolArea').classList.remove('hidden');
+        }
+
+        let currentFile = null;
+        let videoEl = null;
+        let selections = [];
+        let isDrawing = false;
+        let startX, startY, tempRect = null;
+
+        document.getElementById('videoInput').addEventListener('change', function (e) {
+            if (e.target.files.length > 0) {
+                const file = e.target.files[0];
+                if (file.size > 100 * 1024 * 1024) {
+                    Swal.fire({ icon: 'warning', title: 'ไฟล์ใหญ่เกินไป', text: 'ขนาดไฟล์ต้องไม่เกิน 100 MB' });
+                    return;
+                }
+                currentFile = file;
+                loadVideo(file);
+            }
+        });
+
+        function loadVideo(file) {
+            videoEl = document.getElementById('videoPreview');
+            const url = URL.createObjectURL(file);
+            videoEl.src = url;
+            videoEl.onloadedmetadata = function () {
+                const dur = videoEl.duration;
+                const m = Math.floor(dur / 60);
+                const s = Math.floor(dur % 60).toString().padStart(2, '0');
+                document.getElementById('durationText').textContent = `${m}:${s}`;
+
+                document.getElementById('editorArea').classList.remove('hidden');
+                document.getElementById('resultArea').classList.add('hidden');
+                document.getElementById('uploadLabel').textContent = file.name;
+                document.getElementById('uploadSub').textContent = App.formatBytes(file.size);
+                document.getElementById('fileNameDisplay').textContent = file.name;
+                document.getElementById('fileSizeDisplay').textContent = App.formatBytes(file.size);
+                document.getElementById('uploadArea').classList.add('bg-indigo-50', 'border-indigo-300');
+
+                setupOverlay();
+            };
+        }
+
+        function setupOverlay() {
+            const overlay = document.getElementById('videoOverlay');
+            selections = [];
+            overlay.innerHTML = '';
+            overlay.onmousedown = onMD;
+            overlay.onmousemove = onMM;
+            overlay.onmouseup = onMU;
+            overlay.ontouchstart = function (e) { e.preventDefault(); onMD(e.touches[0]); };
+            overlay.ontouchmove = function (e) { e.preventDefault(); if (isDrawing) onMM(e.touches[0]); };
+            overlay.ontouchend = function () { onMU(); };
+        }
+
+        function getPos(e) {
+            const rect = document.getElementById('videoOverlay').getBoundingClientRect();
+            return { x: (e.clientX || e.pageX) - rect.left, y: (e.clientY || e.pageY) - rect.top };
+        }
+
+        function onMD(e) {
+            if (e.target && e.target.classList && e.target.classList.contains('del-btn')) return;
+            const pos = getPos(e);
+            isDrawing = true; startX = pos.x; startY = pos.y;
+            tempRect = document.createElement('div');
+            tempRect.className = 'sel-rect';
+            tempRect.style.cssText = `left:${pos.x}px;top:${pos.y}px;width:0;height:0;`;
+            document.getElementById('videoOverlay').appendChild(tempRect);
+        }
+        function onMM(e) {
+            if (!isDrawing || !tempRect) return;
+            const pos = getPos(e);
+            const w = pos.x - startX, h = pos.y - startY;
+            tempRect.style.left = (w < 0 ? pos.x : startX) + 'px';
+            tempRect.style.top = (h < 0 ? pos.y : startY) + 'px';
+            tempRect.style.width = Math.abs(w) + 'px';
+            tempRect.style.height = Math.abs(h) + 'px';
+        }
+        function onMU() {
+            isDrawing = false;
+            if (!tempRect) return;
+            const w = parseInt(tempRect.style.width), h = parseInt(tempRect.style.height);
+            if (w < 10 || h < 10) { tempRect.remove(); tempRect = null; return; }
+
+            const ov = document.getElementById('videoOverlay');
+            const r = ov.getBoundingClientRect();
+            const sel = {
+                xr: parseInt(tempRect.style.left) / r.width,
+                yr: parseInt(tempRect.style.top) / r.height,
+                wr: w / r.width,
+                hr: h / r.height,
+                el: tempRect
+            };
+            const del = document.createElement('button');
+            del.className = 'del-btn';
+            del.innerHTML = '<i class="fas fa-times"></i>';
+            del.onclick = function (ev) { ev.stopPropagation(); sel.el.remove(); selections = selections.filter(s => s !== sel); updCnt(); };
+            tempRect.appendChild(del);
+            selections.push(sel);
+            tempRect = null;
+            updCnt();
+        }
+
+        function clearSelections() { selections.forEach(s => s.el.remove()); selections = []; updCnt(); }
+        function updCnt() {
+            const c = document.getElementById('selCount'), n = document.getElementById('selNum');
+            if (selections.length) { c.classList.remove('hidden'); n.textContent = selections.length; }
+            else c.classList.add('hidden');
+        }
+
+        async function processVideo() {
+            if (!currentFile || !videoEl) return;
+            if (selections.length === 0) { Swal.fire({ icon: 'warning', title: 'ยังไม่ได้เลือกบริเวณ', text: 'กรุณาวาดกรอบเลือกบริเวณลายน้ำก่อน' }); return; }
+            if (!(await App.Usage.use('removewm_vdo'))) return;
+
+            const method = document.getElementById('removeMethod').value;
+            const blurSize = parseInt(document.getElementById('blurSize').value);
+            const btn = document.getElementById('processBtn');
+            btn.disabled = true;
+            document.getElementById('processIcon').className = 'fas fa-spinner fa-spin';
+            document.getElementById('processLabel').textContent = 'กำลังประมวลผล...';
+            document.getElementById('progressArea').classList.remove('hidden');
+            document.getElementById('resultArea').classList.add('hidden');
+
+            const setProgress = (pct, text, detail = '') => {
+                document.getElementById('progressBar').style.width = pct + '%';
+                document.getElementById('progressPct').textContent = Math.round(pct) + '%';
+                document.getElementById('progressText').textContent = text;
+                document.getElementById('progressDetail').textContent = detail;
+            };
+
+            try {
+                setProgress(2, 'กำลังเตรียมวิดีโอ...');
+
+                // Create offscreen video and canvas
+                const srcVid = document.createElement('video');
+                srcVid.muted = true;
+                srcVid.src = URL.createObjectURL(currentFile);
+                await new Promise(r => { srcVid.onloadeddata = r; srcVid.load(); });
+
+                const vw = srcVid.videoWidth;
+                const vh = srcVid.videoHeight;
+                const duration = srcVid.duration;
+                const fps = 30;
+                const totalFrames = Math.ceil(duration * fps);
+
+                const canvas = document.createElement('canvas');
+                canvas.width = vw;
+                canvas.height = vh;
+                const ctx = canvas.getContext('2d');
+
+                // Setup MediaRecorder for output
+                const stream = canvas.captureStream(fps);
+
+                // Add audio track from original video
+                try {
+                    const audioCtx = new AudioContext();
+                    const source = audioCtx.createMediaElementSource(srcVid);
+                    const dest = audioCtx.createMediaStreamDestination();
+                    source.connect(dest);
+                    source.connect(audioCtx.destination);
+                    dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+                } catch (ae) {
+                    console.warn('Could not add audio track:', ae);
+                }
+
+                const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' :
+                    MediaRecorder.isTypeSupported('video/webm;codecs=vp8') ? 'video/webm;codecs=vp8' : 'video/webm';
+                const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 5000000 });
+                const chunks = [];
+                recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+
+                // Convert selections to pixel coords
+                const selPx = selections.map(s => ({
+                    x: Math.round(s.xr * vw), y: Math.round(s.yr * vh),
+                    w: Math.round(s.wr * vw), h: Math.round(s.hr * vh)
+                }));
+
+                recorder.start();
+                setProgress(5, 'กำลังประมวลผลเฟรม...');
+
+                // Process frame by frame using requestVideoFrameCallback or manual seek
+                let frameIndex = 0;
+
+                function processFrame() {
+                    return new Promise(async (resolve) => {
+                        const time = frameIndex / fps;
+                        if (time >= duration) { resolve(false); return; }
+
+                        srcVid.currentTime = time;
+                        await new Promise(r => srcVid.onseeked = r);
+
+                        // Draw frame
+                        ctx.drawImage(srcVid, 0, 0, vw, vh);
+
+                        // Apply watermark removal to selected regions
+                        for (const sel of selPx) {
+                            if (method === 'blur') {
+                                // Use canvas blur filter
+                                ctx.save();
+                                ctx.filter = `blur(${blurSize}px)`;
+                                ctx.beginPath();
+                                ctx.rect(sel.x, sel.y, sel.w, sel.h);
+                                ctx.clip();
+                                ctx.drawImage(srcVid, 0, 0, vw, vh);
+                                ctx.restore();
+                            } else if (method === 'pixelate') {
+                                // Pixelate the region
+                                const pixelSize = Math.max(4, Math.round(blurSize / 2));
+                                const tmpCanvas = document.createElement('canvas');
+                                tmpCanvas.width = sel.w;
+                                tmpCanvas.height = sel.h;
+                                const tmpCtx = tmpCanvas.getContext('2d');
+                                // Draw small
+                                const sw = Math.max(1, Math.floor(sel.w / pixelSize));
+                                const sh = Math.max(1, Math.floor(sel.h / pixelSize));
+                                tmpCtx.drawImage(canvas, sel.x, sel.y, sel.w, sel.h, 0, 0, sw, sh);
+                                tmpCtx.imageSmoothingEnabled = false;
+                                tmpCtx.drawImage(tmpCanvas, 0, 0, sw, sh, 0, 0, sel.w, sel.h);
+                                ctx.drawImage(tmpCanvas, 0, 0, sel.w, sel.h, sel.x, sel.y, sel.w, sel.h);
+                            } else if (method === 'fill') {
+                                // Fill with average border color
+                                const imgData = ctx.getImageData(sel.x, sel.y, sel.w, sel.h);
+                                const d = imgData.data;
+                                // Get average from border pixels
+                                let sR = 0, sG = 0, sB = 0, cnt = 0;
+                                for (let x = 0; x < sel.w; x++) {
+                                    for (const y of [0, sel.h - 1]) {
+                                        const i = (y * sel.w + x) * 4;
+                                        sR += d[i]; sG += d[i + 1]; sB += d[i + 2]; cnt++;
+                                    }
+                                }
+                                for (let y = 0; y < sel.h; y++) {
+                                    for (const x of [0, sel.w - 1]) {
+                                        const i = (y * sel.w + x) * 4;
+                                        sR += d[i]; sG += d[i + 1]; sB += d[i + 2]; cnt++;
+                                    }
+                                }
+                                const aR = cnt ? Math.round(sR / cnt) : 128;
+                                const aG = cnt ? Math.round(sG / cnt) : 128;
+                                const aB = cnt ? Math.round(sB / cnt) : 128;
+                                ctx.fillStyle = `rgb(${aR},${aG},${aB})`;
+                                ctx.fillRect(sel.x, sel.y, sel.w, sel.h);
+                            }
+                        }
+
+                        frameIndex++;
+                        const pct = 5 + (frameIndex / totalFrames) * 85;
+                        if (frameIndex % 10 === 0) {
+                            setProgress(pct, `กำลังประมวลผลเฟรม ${frameIndex}/${totalFrames}`,
+                                `เวลาโดยประมาณ: ${formatTime(time)}/${formatTime(duration)}`);
+                        }
+
+                        // Yield to UI
+                        await new Promise(r => setTimeout(r, 0));
+                        resolve(true);
+                    });
+                }
+
+                // Process all frames
+                while (await processFrame()) { }
+
+                setProgress(92, 'กำลังสร้างวิดีโอ...');
+
+                // Stop recorder
+                recorder.stop();
+                await new Promise(r => recorder.onstop = r);
+
+                setProgress(98, 'กำลังสร้างไฟล์ดาวน์โหลด...');
+
+                const blob = new Blob(chunks, { type: mimeType });
+                const url = URL.createObjectURL(blob);
+                const ext = mimeType.includes('webm') ? 'webm' : 'mp4';
+                const outName = currentFile.name.replace(/\.\w+$/, `_no_watermark.${ext}`);
+
+                setProgress(100, 'เสร็จสิ้น!');
+
+                document.getElementById('resultVideo').src = url;
+                document.getElementById('resultSummary').textContent =
+                    `ลบลายน้ำ ${selections.length} จุด จาก ${totalFrames} เฟรม — ${formatTime(duration)} (${App.formatBytes(blob.size)})`;
+                document.getElementById('downloadBtn').href = url;
+                document.getElementById('downloadBtn').download = outName;
+                document.getElementById('resultArea').classList.remove('hidden');
+
+                App.Logs.add('ลบลายน้ำ VDO', currentFile.size, blob.size, 'success', outName);
+                await App.FileTracker.trackClientFile('removewm_vdo', blob, outName);
+
+            } catch (err) {
+                console.error(err);
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: 'ไม่สามารถลบลายน้ำได้: ' + err.message });
+            } finally {
+                btn.disabled = false;
+                document.getElementById('processIcon').className = 'fas fa-magic';
+                document.getElementById('processLabel').textContent = 'ลบลายน้ำ VDO';
+            }
+        }
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function resetTool() {
+            currentFile = null; videoEl = null;
+            clearSelections();
+            document.getElementById('videoInput').value = '';
+            document.getElementById('editorArea').classList.add('hidden');
+            document.getElementById('resultArea').classList.add('hidden');
+            document.getElementById('progressArea').classList.add('hidden');
+            document.getElementById('uploadLabel').textContent = 'ลากวิดีโอมาวางที่นี่';
+            document.getElementById('uploadSub').textContent = 'รองรับ MP4, WebM (ไม่เกิน 100 MB)';
+            document.getElementById('uploadArea').classList.remove('bg-indigo-50', 'border-indigo-300');
+            document.getElementById('progressBar').style.width = '0%';
+            const vid = document.getElementById('videoPreview');
+            if (vid) vid.src = '';
+        }
+
+        if (user) App.History.init('removewm_vdo');
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ลบลายน้ำ PDF | SarapadTool</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Noto Sans Thai"', 'sans-serif'] } } } }</script>
+    <style>
+        body { font-family: 'Noto Sans Thai', sans-serif }
+        @keyframes fadeInUp { from { opacity:0; transform:translateY(15px) } to { opacity:1; transform:translateY(0) } }
+        .animate-fade-in-up { animation: fadeInUp .4s ease-out both }
+        @media (min-width:768px) { .tool-container { max-width:100%!important } }
+        .preview-page { transition: all .2s; cursor: pointer; }
+        .preview-page:hover { transform: scale(1.03); box-shadow: 0 8px 25px rgba(0,0,0,.12); }
+        .preview-page.selected { outline: 3px solid #ef4444; }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+    <div id="navbar"></div>
+    <main class="flex-grow">
+        <div class="tool-container max-w-4xl mx-auto px-4 py-8">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+
+                <!-- Header -->
+                <div class="bg-gradient-to-r from-rose-500 to-pink-600 p-6 text-white">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                            <i class="fas fa-eraser text-2xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-2xl font-bold">ลบลายน้ำ PDF</h1>
+                            <p class="text-rose-100 text-sm">ลบข้อความลายน้ำ หรือภาพลายน้ำออกจากไฟล์ PDF — ประมวลผลในเบราว์เซอร์</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-8 space-y-6">
+
+                    <!-- Login Required -->
+                    <div id="loginRequired" class="hidden">
+                        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-8 text-center">
+                            <div class="w-20 h-20 bg-amber-100 text-amber-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm">
+                                <i class="fas fa-lock text-4xl"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-gray-800 mb-2">ต้องเข้าสู่ระบบก่อนใช้งาน</h3>
+                            <p class="text-gray-500 text-sm mb-6">เครื่องมือนี้สำหรับสมาชิกที่ลงทะเบียนเท่านั้น<br>กรุณาเข้าสู่ระบบหรือสมัครสมาชิกเพื่อใช้งาน</p>
+                            <a href="login" class="inline-flex items-center gap-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-bold py-3 px-8 rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all shadow-lg shadow-blue-500/30">
+                                <i class="fas fa-sign-in-alt"></i> เข้าสู่ระบบ / สมัครสมาชิก
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Tool Area -->
+                    <div id="toolArea" class="hidden space-y-6">
+
+                        <!-- Instructions -->
+                        <div class="bg-gradient-to-r from-rose-50 to-pink-50 border border-rose-200 rounded-2xl p-5">
+                            <div class="flex items-start gap-3">
+                                <div class="w-8 h-8 bg-rose-100 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
+                                    <i class="fas fa-info-circle text-rose-600 text-sm"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-rose-800 mb-2">วิธีใช้งาน — ลบลายน้ำ PDF</h3>
+                                    <ol class="text-sm text-rose-700 space-y-1.5 list-decimal list-inside">
+                                        <li><strong>อัปโหลดไฟล์ PDF</strong> — ลากไฟล์มาวาง หรือคลิกเพื่อเลือกไฟล์ (รองรับทุกเวอร์ชัน, ไม่เกิน 100 MB)</li>
+                                        <li><strong>ตรวจสอบข้อมูลไฟล์</strong> — ระบบจะแสดงชื่อ ขนาด และจำนวนหน้าของไฟล์</li>
+                                        <li><strong>เลือกวิธีลบลายน้ำ</strong>:
+                                            <ul class="ml-6 mt-1 space-y-0.5 list-disc text-rose-600">
+                                                <li><strong>ลบตามข้อความ</strong> — พิมพ์ข้อความลายน้ำที่ต้องการลบ (รองรับหลายคำ คั่นด้วยเครื่องหมาย ,)</li>
+                                                <li><strong>ลบอิลิเมนต์โปร่งใส</strong> — ลบ Object ที่มีค่าโปร่งใส (Transparency / Opacity) ทั้งหมดออก</li>
+                                                <li><strong>ลบ Annotation / Stamp</strong> — ลบ Watermark Annotation, Stamp, FreeText ออกจากทุกหน้า</li>
+                                                <li><strong>ลบทั้งหมด</strong> — ใช้ทุกวิธีรวมกัน ได้ผลดีที่สุดแต่อาจลบองค์ประกอบบางส่วนที่ไม่ใช่ลายน้ำ</li>
+                                            </ul>
+                                        </li>
+                                        <li><strong>กดปุ่ม "ลบลายน้ำ PDF"</strong> — ระบบจะประมวลผลทุกหน้าและลบลายน้ำออก</li>
+                                        <li><strong>ตรวจสอบผลลัพธ์</strong> — ระบบจะแสดงจำนวนลายน้ำที่พบและลบ พร้อมขนาดก่อน-หลัง</li>
+                                        <li><strong>ดาวน์โหลด</strong> — ดาวน์โหลด PDF ที่ลบลายน้ำเรียบร้อย</li>
+                                    </ol>
+                                    <div class="mt-3 bg-white/60 border border-rose-100 rounded-lg p-3">
+                                        <p class="text-xs text-rose-600"><i class="fas fa-lightbulb text-amber-500 mr-1"></i>
+                                            <strong>ใช้เมื่อไหร่?</strong> — เมื่อต้องการลบลายน้ำออกจากเอกสาร PDF เช่น:
+                                        </p>
+                                        <ul class="text-xs text-rose-600 mt-1.5 space-y-0.5 ml-4 list-disc">
+                                            <li>ลบคำว่า <strong>DRAFT</strong>, <strong>CONFIDENTIAL</strong>, <strong>ตัวอย่าง</strong>, <strong>สำเนา</strong> ที่ซ้อนทับเนื้อหา</li>
+                                            <li>ลบ Stamp ตราประทับลายน้ำที่ถูกแนบเป็น Annotation</li>
+                                            <li>ลบลายน้ำโปร่งใสที่บดบังข้อความในเอกสาร</li>
+                                            <li>เตรียมเอกสารฉบับสมบูรณ์จากไฟล์ Draft ที่มีลายน้ำ</li>
+                                        </ul>
+                                    </div>
+                                    <div class="mt-2 bg-white/60 border border-rose-100 rounded-lg p-3 space-y-1.5">
+                                        <p class="text-xs text-rose-700 font-bold"><i class="fas fa-book mr-1"></i>ประเภทลายน้ำที่รองรับ:</p>
+                                        <ul class="text-xs text-rose-600 space-y-0.5 ml-4 list-disc">
+                                            <li><strong>Text Overlay</strong> — ข้อความที่ซ้อนทับบนเนื้อหา เช่น DRAFT, COPY, ตราประทับ ✅ ลบได้ดี</li>
+                                            <li><strong>Transparency Object</strong> — วัตถุกราฟิกที่มีค่า Opacity &lt; 1 (จาง/โปร่งใส) ✅ ลบได้ดี</li>
+                                            <li><strong>Annotation / Stamp</strong> — ลายน้ำที่ถูกเพิ่มเป็น Annotation Layer ✅ ลบได้ 100%</li>
+                                            <li><strong>ภาพรวม (Flattened Image)</strong> — ลายน้ำที่ถูกรวมเป็นภาพเดียวกับเนื้อหา ⚠ อาจลบไม่ได้</li>
+                                        </ul>
+                                    </div>
+                                    <div class="mt-2 bg-white/60 border border-rose-100 rounded-lg p-3">
+                                        <p class="text-xs text-rose-500"><i class="fas fa-shield-alt text-green-500 mr-1"></i>
+                                            <strong>ความปลอดภัย:</strong> ไฟล์ถูกประมวลผลในเบราว์เซอร์ของคุณเท่านั้น — ไม่อัปโหลดไปเซิร์ฟเวอร์ใดๆ
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Upload -->
+                        <div id="uploadArea"
+                            class="border-2 border-dashed border-gray-300 rounded-2xl p-10 text-center hover:bg-rose-50 hover:border-rose-300 transition cursor-pointer relative group">
+                            <input type="file" id="pdfInput" accept=".pdf"
+                                class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                            <div class="pointer-events-none space-y-3">
+                                <div class="w-20 h-20 bg-rose-100 text-rose-500 rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform shadow-sm">
+                                    <i class="fas fa-file-pdf text-4xl"></i>
+                                </div>
+                                <p class="text-xl font-bold text-gray-700" id="uploadLabel">ลากไฟล์ PDF มาวางที่นี่</p>
+                                <p class="text-gray-500 text-sm" id="uploadSub">หรือคลิกเพื่อเลือกไฟล์ PDF (ไม่เกิน 100 MB)</p>
+                            </div>
+                        </div>
+
+                        <!-- Options -->
+                        <div id="optionsArea" class="hidden space-y-5 animate-fade-in-up">
+                            <!-- File info -->
+                            <div class="bg-rose-50 border border-rose-100 rounded-xl p-4 flex items-center gap-3">
+                                <div class="w-10 h-10 bg-rose-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                                    <i class="fas fa-file-pdf text-rose-500"></i>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="font-semibold text-gray-800 truncate" id="fileNameDisplay">file.pdf</p>
+                                    <p class="text-sm text-gray-500" id="fileSizeDisplay">0 KB</p>
+                                </div>
+                                <div id="pageCountBadge" class="hidden bg-rose-100 text-rose-700 text-xs font-bold px-3 py-1 rounded-full">
+                                    <i class="fas fa-file-alt mr-1"></i><span id="pageCount">0</span> หน้า
+                                </div>
+                            </div>
+
+                            <!-- Removal Method -->
+                            <div class="bg-gray-50 rounded-xl p-5 border border-gray-200 space-y-4">
+                                <label class="font-semibold text-gray-700 block">เลือกวิธีลบลายน้ำ</label>
+
+                                <!-- Method 1: By Text -->
+                                <label class="flex items-start gap-3 p-4 bg-white rounded-xl border border-gray-200 cursor-pointer hover:border-rose-300 hover:bg-rose-50/30 transition group">
+                                    <input type="radio" name="method" value="text" checked class="mt-1 accent-rose-500">
+                                    <div class="flex-1">
+                                        <div class="font-semibold text-gray-800 group-hover:text-rose-700 transition">
+                                            <i class="fas fa-font text-rose-500 mr-1"></i> ลบตามข้อความลายน้ำ
+                                        </div>
+                                        <p class="text-xs text-gray-500 mt-1">ลบข้อความที่ตรงกับคำค้นหาออกจากทุกหน้า</p>
+                                        <input type="text" id="wmText" value="" placeholder="เช่น DRAFT, CONFIDENTIAL, ตัวอย่าง, สำเนา"
+                                            class="mt-2 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-200">
+                                    </div>
+                                </label>
+
+                                <!-- Method 2: Transparency -->
+                                <label class="flex items-start gap-3 p-4 bg-white rounded-xl border border-gray-200 cursor-pointer hover:border-rose-300 hover:bg-rose-50/30 transition group">
+                                    <input type="radio" name="method" value="transparency" class="mt-1 accent-rose-500">
+                                    <div>
+                                        <div class="font-semibold text-gray-800 group-hover:text-rose-700 transition">
+                                            <i class="fas fa-eye-slash text-rose-500 mr-1"></i> ลบอิลิเมนต์โปร่งใส (Transparency)
+                                        </div>
+                                        <p class="text-xs text-gray-500 mt-1">ลบ Object ที่มีค่า Opacity/Transparency ออกจากทุกหน้า — เหมาะกับลายน้ำแบบจาง</p>
+                                    </div>
+                                </label>
+
+                                <!-- Method 3: Annotations -->
+                                <label class="flex items-start gap-3 p-4 bg-white rounded-xl border border-gray-200 cursor-pointer hover:border-rose-300 hover:bg-rose-50/30 transition group">
+                                    <input type="radio" name="method" value="annotations" class="mt-1 accent-rose-500">
+                                    <div>
+                                        <div class="font-semibold text-gray-800 group-hover:text-rose-700 transition">
+                                            <i class="fas fa-sticky-note text-rose-500 mr-1"></i> ลบ Annotation / Stamp ทั้งหมด
+                                        </div>
+                                        <p class="text-xs text-gray-500 mt-1">ลบ Stamp, FreeText, Watermark Annotation ออกจากทุกหน้า</p>
+                                    </div>
+                                </label>
+
+                                <!-- Method 4: All Combined -->
+                                <label class="flex items-start gap-3 p-4 bg-white rounded-xl border border-gray-200 cursor-pointer hover:border-rose-300 hover:bg-rose-50/30 transition group">
+                                    <input type="radio" name="method" value="all" class="mt-1 accent-rose-500">
+                                    <div>
+                                        <div class="font-semibold text-gray-800 group-hover:text-rose-700 transition">
+                                            <i class="fas fa-magic text-rose-500 mr-1"></i> ลบทั้งหมด (รวมทุกวิธี)
+                                        </div>
+                                        <p class="text-xs text-gray-500 mt-1">ใช้ทุกวิธีรวมกัน — ลบข้อความ, Transparency, และ Annotation พร้อมกัน</p>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <!-- Action Button -->
+                            <button id="processBtn" onclick="removeWatermark()"
+                                class="w-full bg-gradient-to-r from-rose-500 to-pink-600 text-white font-bold py-3.5 px-4 rounded-xl hover:from-rose-600 hover:to-pink-700 transition-all shadow-lg shadow-rose-500/30 flex items-center justify-center gap-2">
+                                <i class="fas fa-eraser" id="processIcon"></i>
+                                <span id="processLabel">ลบลายน้ำ PDF</span>
+                            </button>
+                        </div>
+
+                        <!-- Progress -->
+                        <div id="progressArea" class="hidden">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm font-semibold text-gray-700" id="progressText">กำลังประมวลผล...</span>
+                                <span class="text-sm font-bold text-rose-600" id="progressPct">0%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                                <div id="progressBar" class="bg-gradient-to-r from-rose-500 to-pink-500 h-3 rounded-full transition-all duration-500" style="width:0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Result -->
+                        <div id="resultArea" class="hidden animate-fade-in-up">
+                            <div class="bg-green-50 border border-green-200 rounded-2xl p-6">
+                                <div class="flex items-center gap-3 mb-4">
+                                    <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                                        <i class="fas fa-check text-xl text-green-600"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-gray-800">ลบลายน้ำสำเร็จ!</h3>
+                                        <p class="text-sm text-gray-500" id="resultSummary">ลบลายน้ำเรียบร้อยแล้ว</p>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-3 gap-3 mb-5 text-center">
+                                    <div class="bg-white rounded-xl p-3 border border-gray-100">
+                                        <p class="text-xs text-gray-400 mb-1">ขนาดเดิม</p>
+                                        <p class="font-bold text-gray-700" id="origSize">-</p>
+                                    </div>
+                                    <div class="bg-white rounded-xl p-3 border border-gray-100 flex items-center justify-center">
+                                        <i class="fas fa-arrow-right text-rose-400 text-xl"></i>
+                                    </div>
+                                    <div class="bg-white rounded-xl p-3 border border-green-100 bg-green-50">
+                                        <p class="text-xs text-gray-400 mb-1">ขนาดใหม่</p>
+                                        <p class="font-bold text-green-600" id="newSize">-</p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-3">
+                                    <a id="downloadBtn" href="#" download
+                                        class="flex-1 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold py-3 px-4 rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all shadow-lg flex items-center justify-center gap-2">
+                                        <i class="fas fa-download"></i> ดาวน์โหลด
+                                    </a>
+                                    <button onclick="resetTool()"
+                                        class="bg-white border text-gray-600 font-bold py-3 px-4 rounded-xl hover:bg-gray-50 transition-all flex items-center gap-2">
+                                        <i class="fas fa-redo"></i> ใหม่
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    <div id="footer"></div>
+
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="js/app.js?v=2"></script>
+    <script>
+        App.renderNavbar('navbar');
+        App.renderFooter('footer');
+
+        const user = App.Auth.getCurrentUser();
+        if (!user) {
+            document.getElementById('loginRequired').classList.remove('hidden');
+        } else {
+            document.getElementById('toolArea').classList.remove('hidden');
+        }
+
+        let currentFile = null;
+
+        document.getElementById('pdfInput').addEventListener('change', function (e) {
+            if (e.target.files.length > 0) {
+                const file = e.target.files[0];
+                if (file.size > 100 * 1024 * 1024) {
+                    Swal.fire({ icon: 'warning', title: 'ไฟล์ใหญ่เกินไป', text: 'ขนาดไฟล์ต้องไม่เกิน 100 MB' });
+                    return;
+                }
+                currentFile = file;
+                document.getElementById('optionsArea').classList.remove('hidden');
+                document.getElementById('resultArea').classList.add('hidden');
+                document.getElementById('progressArea').classList.add('hidden');
+                document.getElementById('uploadLabel').textContent = currentFile.name;
+                document.getElementById('uploadSub').textContent = App.formatBytes(currentFile.size);
+                document.getElementById('fileNameDisplay').textContent = currentFile.name;
+                document.getElementById('fileSizeDisplay').textContent = App.formatBytes(currentFile.size);
+                document.getElementById('uploadArea').classList.add('bg-rose-50', 'border-rose-300');
+
+                currentFile.arrayBuffer().then(buf => {
+                    PDFLib.PDFDocument.load(buf, { ignoreEncryption: true }).then(pdf => {
+                        document.getElementById('pageCount').textContent = pdf.getPageCount();
+                        document.getElementById('pageCountBadge').classList.remove('hidden');
+                    }).catch(() => {});
+                });
+            }
+        });
+
+        async function removeWatermark() {
+            if (!currentFile) return;
+            if (!(await App.Usage.use('removewm_pdf'))) return;
+
+            const method = document.querySelector('input[name="method"]:checked').value;
+            const wmText = document.getElementById('wmText').value.trim();
+
+            if ((method === 'text' || method === 'all') && !wmText) {
+                Swal.fire({ icon: 'warning', title: 'กรุณาระบุข้อความลายน้ำ', text: 'พิมพ์ข้อความที่ต้องการลบ เช่น DRAFT, ตัวอย่าง' });
+                return;
+            }
+
+            const btn = document.getElementById('processBtn');
+            btn.disabled = true;
+            document.getElementById('processIcon').className = 'fas fa-spinner fa-spin';
+            document.getElementById('processLabel').textContent = 'กำลังลบลายน้ำ...';
+            document.getElementById('progressArea').classList.remove('hidden');
+            document.getElementById('resultArea').classList.add('hidden');
+
+            const setProgress = (pct, text) => {
+                document.getElementById('progressBar').style.width = pct + '%';
+                document.getElementById('progressPct').textContent = pct + '%';
+                document.getElementById('progressText').textContent = text;
+            };
+
+            try {
+                setProgress(10, 'กำลังอ่านไฟล์ PDF...');
+                const arrayBuffer = await currentFile.arrayBuffer();
+                const origSize = arrayBuffer.byteLength;
+
+                setProgress(20, 'กำลังโหลด PDF...');
+                const pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
+                const pages = pdfDoc.getPages();
+                const totalPages = pages.length;
+                let removedCount = 0;
+
+                // --- Method: Remove Annotations ---
+                if (method === 'annotations' || method === 'all') {
+                    setProgress(30, 'กำลังลบ Annotation...');
+                    for (let i = 0; i < totalPages; i++) {
+                        const page = pages[i];
+                        const annotsRef = page.node.get(PDFLib.PDFName.of('Annots'));
+                        if (annotsRef) {
+                            let annots;
+                            if (annotsRef instanceof PDFLib.PDFArray) {
+                                annots = annotsRef;
+                            } else {
+                                annots = page.node.context.lookup(annotsRef);
+                            }
+                            if (annots && annots instanceof PDFLib.PDFArray) {
+                                const toRemove = [];
+                                for (let j = annots.size() - 1; j >= 0; j--) {
+                                    const annotRef = annots.get(j);
+                                    const annot = annots.context.lookup(annotRef);
+                                    if (annot instanceof PDFLib.PDFDict) {
+                                        const subtype = annot.get(PDFLib.PDFName.of('Subtype'));
+                                        if (subtype) {
+                                            const subtypeStr = subtype.toString();
+                                            if (subtypeStr.includes('Watermark') || subtypeStr.includes('Stamp') ||
+                                                subtypeStr.includes('FreeText') || subtypeStr.includes('Redact')) {
+                                                toRemove.push(j);
+                                                removedCount++;
+                                            }
+                                        }
+                                    }
+                                }
+                                for (const idx of toRemove) {
+                                    annots.remove(idx);
+                                }
+                                if (annots.size() === 0) {
+                                    page.node.delete(PDFLib.PDFName.of('Annots'));
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // --- Method: Remove Text Watermark from Content Streams ---
+                if (method === 'text' || method === 'all') {
+                    setProgress(50, 'กำลังลบข้อความลายน้ำ...');
+                    const searchTexts = wmText.split(',').map(t => t.trim()).filter(t => t.length > 0);
+
+                    for (let i = 0; i < totalPages; i++) {
+                        const page = pages[i];
+                        const contentStreamRef = page.node.get(PDFLib.PDFName.of('Contents'));
+
+                        if (contentStreamRef) {
+                            let streams = [];
+                            const resolved = page.node.context.lookup(contentStreamRef);
+                            if (resolved instanceof PDFLib.PDFArray) {
+                                for (let s = 0; s < resolved.size(); s++) {
+                                    streams.push(resolved.get(s));
+                                }
+                            } else {
+                                streams.push(contentStreamRef);
+                            }
+
+                            for (const streamRef of streams) {
+                                const stream = page.node.context.lookup(streamRef);
+                                if (stream && typeof stream.getContents === 'function') {
+                                    let content = new TextDecoder('latin1').decode(stream.getContents());
+                                    let modified = false;
+
+                                    for (const searchText of searchTexts) {
+                                        // Convert search text to hex for matching PDF hex strings
+                                        const hexSearch = Array.from(new TextEncoder().encode(searchText))
+                                            .map(b => b.toString(16).padStart(2, '0').toUpperCase()).join('');
+
+                                        // Match text show operators: (text)Tj or [...]TJ or <hex>Tj
+                                        // Remove lines containing the watermark text
+                                        const lines = content.split('\n');
+                                        const filteredLines = lines.filter(line => {
+                                            const containsWM = line.includes(searchText) ||
+                                                line.toUpperCase().includes(hexSearch);
+                                            if (containsWM && (line.includes('Tj') || line.includes('TJ') || line.includes('tj'))) {
+                                                removedCount++;
+                                                modified = true;
+                                                return false;
+                                            }
+                                            return true;
+                                        });
+
+                                        if (modified) {
+                                            content = filteredLines.join('\n');
+                                        }
+                                    }
+
+                                    if (modified) {
+                                        const newBytes = new TextEncoder().encode(content);
+                                        const newStream = page.node.context.flateStream(newBytes);
+                                        page.node.context.assign(streamRef, newStream);
+                                    }
+                                }
+                            }
+                        }
+                        const progress = 50 + Math.round((i / totalPages) * 25);
+                        setProgress(progress, `กำลังประมวลผลหน้า ${i + 1}/${totalPages}...`);
+                    }
+                }
+
+                // --- Method: Remove Transparency Elements ---
+                if (method === 'transparency' || method === 'all') {
+                    setProgress(78, 'กำลังลบ Object โปร่งใส...');
+                    for (let i = 0; i < totalPages; i++) {
+                        const page = pages[i];
+                        const resources = page.node.get(PDFLib.PDFName.of('Resources'));
+                        if (resources) {
+                            const resDict = page.node.context.lookup(resources);
+                            if (resDict instanceof PDFLib.PDFDict) {
+                                // Remove ExtGState entries with non-opaque alpha
+                                const extGState = resDict.get(PDFLib.PDFName.of('ExtGState'));
+                                if (extGState) {
+                                    const gsDict = page.node.context.lookup(extGState);
+                                    if (gsDict instanceof PDFLib.PDFDict) {
+                                        const entries = gsDict.entries();
+                                        for (const [key, valueRef] of entries) {
+                                            const value = page.node.context.lookup(valueRef);
+                                            if (value instanceof PDFLib.PDFDict) {
+                                                const ca = value.get(PDFLib.PDFName.of('ca'));
+                                                const CA = value.get(PDFLib.PDFName.of('CA'));
+                                                let isTransparent = false;
+                                                if (ca && ca instanceof PDFLib.PDFNumber && ca.numberValue < 1) isTransparent = true;
+                                                if (CA && CA instanceof PDFLib.PDFNumber && CA.numberValue < 1) isTransparent = true;
+                                                if (isTransparent) {
+                                                    // Set opacity to 0 effectively hiding the watermark
+                                                    value.set(PDFLib.PDFName.of('ca'), PDFLib.PDFNumber.of(0));
+                                                    value.set(PDFLib.PDFName.of('CA'), PDFLib.PDFNumber.of(0));
+                                                    removedCount++;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                setProgress(90, 'กำลังบันทึกไฟล์...');
+                const resultBytes = await pdfDoc.save({ useObjectStreams: true, addDefaultPage: false });
+
+                setProgress(100, 'เสร็จสิ้น!');
+
+                const newSize = resultBytes.byteLength;
+                const blob = new Blob([resultBytes], { type: 'application/pdf' });
+                const url = URL.createObjectURL(blob);
+                const outName = currentFile.name.replace('.pdf', '_no_watermark.pdf');
+
+                document.getElementById('origSize').textContent = App.formatBytes(origSize);
+                document.getElementById('newSize').textContent = App.formatBytes(newSize);
+                document.getElementById('resultSummary').textContent = `ลบลายน้ำสำเร็จ — พบและดำเนินการ ${removedCount} รายการ`;
+                document.getElementById('downloadBtn').href = url;
+                document.getElementById('downloadBtn').download = outName;
+                document.getElementById('resultArea').classList.remove('hidden');
+
+                App.Logs.add('ลบลายน้ำ PDF', origSize, newSize, 'success', outName);
+                await App.FileTracker.trackClientFile('removewm_pdf', blob, outName);
+
+            } catch (err) {
+                console.error(err);
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: 'ไม่สามารถลบลายน้ำได้: ' + err.message });
+            } finally {
+                btn.disabled = false;
+                document.getElementById('processIcon').className = 'fas fa-eraser';
+                document.getElementById('processLabel').textContent = 'ลบลายน้ำ PDF';
+            }
+        }
+
+        function resetTool() {
+            currentFile = null;
+            document.getElementById('pdfInput').value = '';
+            document.getElementById('optionsArea').classList.add('hidden');
+            document.getElementById('resultArea').classList.add('hidden');
+            document.getElementById('progressArea').classList.add('hidden');
+            document.getElementById('uploadLabel').textContent = 'ลากไฟล์ PDF มาวางที่นี่';
+            document.getElementById('uploadSub').textContent = 'หรือคลิกเพื่อเลือกไฟล์ PDF (ไม่เกิน 100 MB)';
+            document.getElementById('uploadArea').classList.remove('bg-rose-50', 'border-rose-300');
+            document.getElementById('progressBar').style.width = '0%';
+            document.getElementById('pageCountBadge').classList.add('hidden');
+        }
+
+        if (user) App.History.init('removewm_pdf');
+    </script>
+</body>
+
+</html>

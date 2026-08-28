@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>บีบอัดไฟล์ ZIP | SarapadTool</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Noto Sans Thai"', 'sans-serif'] } } } }</script>
+    <style>
+        body {
+            font-family: 'Noto Sans Thai', sans-serif
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(15px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .animate-fade-in-up {
+            animation: fadeInUp .4s ease-out both
+        }
+
+        /* Full-width on desktop */
+        @media (min-width: 768px) {
+            .tool-container {
+                max-width: 100% !important;
+            }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+    <div id="navbar"></div>
+    <main class="flex-grow">
+        <div class="tool-container max-w-4xl mx-auto px-4 py-8">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="bg-gradient-to-r from-yellow-500 to-orange-500 p-6 text-white">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                            <i class="fas fa-file-zipper text-2xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-2xl font-bold">บีบอัดไฟล์ .zip</h1>
+                            <p class="text-yellow-100 text-sm">รวมหลายไฟล์เป็น ZIP ไฟล์เดียว ดาวน์โหลดทันที</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-8">
+                    <!-- Upload -->
+                    <div class="border-2 border-dashed border-gray-300 rounded-2xl p-10 text-center hover:bg-yellow-50 hover:border-yellow-400 transition cursor-pointer relative group"
+                        id="uploadArea">
+                        <input type="file" id="fileInput" multiple
+                            class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                        <div class="pointer-events-none space-y-4">
+                            <div
+                                class="w-20 h-20 bg-yellow-100 text-yellow-600 rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform shadow-sm">
+                                <i class="fas fa-folder-plus text-4xl"></i>
+                            </div>
+                            <p class="text-xl font-bold text-gray-700">ลากไฟล์มาวางที่นี่</p>
+                            <p class="text-gray-500">หรือคลิกเพื่อเลือกหลายไฟล์พร้อมกัน</p>
+                            <p class="text-xs text-gray-400">รองรับทุกชนิดไฟล์ | ประมวลผลบนเบราว์เซอร์</p>
+                        </div>
+                    </div>
+
+                    <!-- File List -->
+                    <div id="fileListArea" class="hidden mt-8 animate-fade-in-up">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+                                <i class="fas fa-list text-yellow-500"></i> ไฟล์ที่เลือก (<span id="fileCount">0</span>
+                                ไฟล์)
+                            </h3>
+                            <span class="text-sm text-gray-500">รวม: <span id="totalSize"
+                                    class="font-bold text-gray-800">0 KB</span></span>
+                        </div>
+                        <div id="fileList" class="space-y-3 max-h-64 overflow-y-auto pr-2"></div>
+
+                        <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1.5">ชื่อไฟล์ ZIP</label>
+                                <input type="text" id="zipName" value="archive" placeholder="ชื่อไฟล์ ZIP"
+                                    class="w-full rounded-xl border-gray-200 shadow-sm focus:border-yellow-500 focus:ring-2 focus:ring-yellow-500/20 p-3 text-sm bg-gray-50 focus:bg-white">
+                            </div>
+                            <div class="flex items-end">
+                                <button onclick="createZip()" id="zipBtn"
+                                    class="w-full bg-gradient-to-r from-yellow-500 to-orange-500 text-white font-bold py-3.5 px-4 rounded-xl hover:from-yellow-600 hover:to-orange-600 transition-all shadow-lg shadow-yellow-500/30 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                                    <i class="fas fa-file-zipper" id="zipIcon"></i>
+                                    <span id="zipLabel">สร้างไฟล์ ZIP</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Progress -->
+                    <div id="progressArea" class="hidden mt-6">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-semibold text-gray-700" id="progressText">กำลังบีบอัด...</span>
+                            <span class="text-sm font-bold text-yellow-600" id="progressPercent">0%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                            <div id="progressBar"
+                                class="bg-gradient-to-r from-yellow-400 to-orange-500 h-3 rounded-full transition-all duration-300"
+                                style="width:0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    <div id="footer"></div>
+
+    <script src="js/app.js?v=2"></script>
+    <script>
+        App.renderNavbar('navbar');
+        App.renderFooter('footer');
+
+        let selectedFiles = [];
+
+        function getFileIcon(name) {
+            const ext = name.split('.').pop().toLowerCase();
+            const icons = { pdf: 'fa-file-pdf text-red-500', jpg: 'fa-file-image text-blue-500', jpeg: 'fa-file-image text-blue-500', png: 'fa-file-image text-green-500', gif: 'fa-file-image text-purple-500', webp: 'fa-file-image text-teal-500', doc: 'fa-file-word text-blue-600', docx: 'fa-file-word text-blue-600', xls: 'fa-file-excel text-green-600', xlsx: 'fa-file-excel text-green-600', ppt: 'fa-file-powerpoint text-orange-600', pptx: 'fa-file-powerpoint text-orange-600', mp4: 'fa-file-video text-indigo-500', mp3: 'fa-file-audio text-pink-500', txt: 'fa-file-lines text-gray-500', zip: 'fa-file-zipper text-yellow-600' };
+            return icons[ext] || 'fa-file text-gray-400';
+        }
+
+        document.getElementById('fileInput').addEventListener('change', function (e) {
+            selectedFiles = Array.from(e.target.files);
+            if (!selectedFiles.length) return;
+
+            document.getElementById('fileListArea').classList.remove('hidden');
+            document.getElementById('fileCount').textContent = selectedFiles.length;
+            const totalBytes = selectedFiles.reduce((s, f) => s + f.size, 0);
+            document.getElementById('totalSize').textContent = App.formatBytes(totalBytes);
+
+            const listEl = document.getElementById('fileList');
+            listEl.innerHTML = selectedFiles.map((f, i) => `
+                <div class="flex items-center gap-3 bg-gray-50 rounded-xl px-4 py-3 border border-gray-100 hover:bg-gray-100/70 transition">
+                    <div class="w-9 h-9 bg-white rounded-lg flex items-center justify-center shadow-sm border border-gray-200 flex-shrink-0">
+                        <i class="fas ${getFileIcon(f.name)} text-base"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-semibold text-gray-800 truncate">${f.name}</p>
+                        <p class="text-xs text-gray-500">${App.formatBytes(f.size)}</p>
+                    </div>
+                    <button onclick="removeFile(${i})" class="text-gray-300 hover:text-red-500 transition p-1">
+                        <i class="fas fa-times-circle"></i>
+                    </button>
+                </div>
+            `).join('');
+        });
+
+        function removeFile(index) {
+            selectedFiles.splice(index, 1);
+            if (selectedFiles.length === 0) {
+                document.getElementById('fileListArea').classList.add('hidden');
+                return;
+            }
+            document.getElementById('fileCount').textContent = selectedFiles.length;
+            const totalBytes = selectedFiles.reduce((s, f) => s + f.size, 0);
+            document.getElementById('totalSize').textContent = App.formatBytes(totalBytes);
+            // re-render
+            const listEl = document.getElementById('fileList');
+            listEl.innerHTML = selectedFiles.map((f, i) => `
+                <div class="flex items-center gap-3 bg-gray-50 rounded-xl px-4 py-3 border border-gray-100 hover:bg-gray-100/70 transition">
+                    <div class="w-9 h-9 bg-white rounded-lg flex items-center justify-center shadow-sm border border-gray-200 flex-shrink-0">
+                        <i class="fas ${getFileIcon(f.name)} text-base"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-semibold text-gray-800 truncate">${f.name}</p>
+                        <p class="text-xs text-gray-500">${App.formatBytes(f.size)}</p>
+                    </div>
+                    <button onclick="removeFile(${i})" class="text-gray-300 hover:text-red-500 transition p-1"><i class="fas fa-times-circle"></i></button>
+                </div>
+            `).join('');
+        }
+
+        async function createZip() {
+            if (!selectedFiles.length) return;
+
+            // Check usage limit
+            if (!(await App.Usage.use('zip'))) return;
+
+            const btn = document.getElementById('zipBtn');
+            btn.disabled = true;
+            document.getElementById('zipIcon').className = 'fas fa-spinner fa-spin';
+            document.getElementById('zipLabel').textContent = 'กำลังสร้าง...';
+            document.getElementById('progressArea').classList.remove('hidden');
+
+            try {
+                const zip = new JSZip();
+                const total = selectedFiles.length;
+                let inputSize = 0;
+
+                for (let i = 0; i < total; i++) {
+                    const file = selectedFiles[i];
+                    const data = await file.arrayBuffer();
+                    zip.file(file.name, data);
+                    inputSize += file.size;
+
+                    const pct = Math.round(((i + 1) / total) * 80);
+                    document.getElementById('progressBar').style.width = pct + '%';
+                    document.getElementById('progressPercent').textContent = pct + '%';
+                    document.getElementById('progressText').textContent = `กำลังเพิ่มไฟล์ ${i + 1} จาก ${total}...`;
+                }
+
+                document.getElementById('progressText').textContent = 'กำลังบีบอัดข้อมูล...';
+
+                const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } }, (meta) => {
+                    const p = Math.round(80 + (meta.percent / 100) * 20);
+                    document.getElementById('progressBar').style.width = p + '%';
+                    document.getElementById('progressPercent').textContent = p + '%';
+                });
+
+                document.getElementById('progressBar').style.width = '100%';
+                document.getElementById('progressPercent').textContent = '100%';
+                document.getElementById('progressText').textContent = 'เสร็จสิ้น! กำลังดาวน์โหลด...';
+
+                const zipName = (document.getElementById('zipName').value.trim() || 'archive') + '.zip';
+                saveAs(blob, zipName);
+
+                App.Logs.add('บีบอัดไฟล์ ZIP', inputSize, blob.size, 'success', `${total} ไฟล์`);
+
+                App.Logs.add('บีบอัดไฟล์ ZIP', inputSize, blob.size, 'success', `${total} ไฟล์`);
+
+                // Track History
+                await App.FileTracker.trackClientFile('zip', blob, zipName);
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'สร้างไฟล์ ZIP สำเร็จ!',
+                    html: `<p class="text-sm text-gray-600">ต้นฉบับ: ${App.formatBytes(inputSize)}<br>ZIP: ${App.formatBytes(blob.size)}<br>ลดลง: ${((1 - blob.size / inputSize) * 100).toFixed(1)}%</p>`,
+                    timer: 3000,
+                    showConfirmButton: false
+                });
+            } catch (err) {
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message });
+            } finally {
+                btn.disabled = false;
+                document.getElementById('zipIcon').className = 'fas fa-file-zipper';
+                document.getElementById('zipLabel').textContent = 'สร้างไฟล์ ZIP';
+            }
+        }
+
+        // Init History
+        App.History.init('zip');
+    </script>
+</body>
+
+</html>
