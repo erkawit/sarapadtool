@@ -4,134 +4,115 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>แปลงวิดีโอเป็นเสียง | SarapadTool</title>
+    <title>แปลงวิดีโอเป็นเสียง (MP3 / WAV) | SarapadTool</title>
     <link rel="icon" type="image/png" sizes="64x64" href="../img/favicon.png">
     <link rel="apple-touch-icon" sizes="180x180" href="../img/apple-touch-icon.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
-        rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Noto Sans Thai"', 'sans-serif'] } } } }</script>
     <style>
-        body {
-            font-family: 'Noto Sans Thai', sans-serif
-        }
-
-        @keyframes fadeInUp {
-            from {
-                opacity: 0;
-                transform: translateY(15px)
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0)
-            }
-        }
-
-        .animate-fade-in-up {
-            animation: fadeInUp .4s ease-out both
-        }
-
-        /* Full-width on desktop */
-        @media (min-width: 768px) {
-            .tool-container {
-                max-width: 100% !important;
-            }
-        }
+        body { font-family: 'Noto Sans Thai', sans-serif; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in-up { animation: fadeInUp .35s ease-out both; }
     </style>
 </head>
 
-<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
     <div id="navbar"></div>
     <main class="flex-grow">
-        <div class="tool-container max-w-4xl mx-auto px-4 py-8">
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="max-w-4xl mx-auto px-4 py-8">
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
 
                 <!-- Header -->
-                <div class="bg-gradient-to-r from-violet-500 to-fuchsia-600 p-6 text-white">
-                    <div class="flex items-center gap-3">
-                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                <div class="bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 p-6 sm:p-8 text-white">
+                    <div class="flex items-center gap-4">
+                        <div class="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-sm">
                             <i class="fas fa-file-audio text-2xl"></i>
                         </div>
                         <div>
-                            <h1 class="text-2xl font-bold">แปลงวิดีโอเป็นเสียง</h1>
-                            <p class="text-violet-100 text-sm">แยกเสียงจากวิดีโอ MP4, AVI, WAV เป็นไฟล์ MP3 หรือ M4A
-                                คุณภาพสูง</p>
+                            <div class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/20 px-2.5 py-0.5 rounded-full mb-1">
+                                <i class="fas fa-bolt text-yellow-300"></i> ประมวลผลในเบราว์เซอร์ 100% · เร็วและปลอดภัย
+                            </div>
+                            <h1 class="text-2xl sm:text-3xl font-extrabold">แปลงวิดีโอเป็นเสียง</h1>
+                            <p class="text-violet-100 text-sm mt-0.5">แยกเสียงจากไฟล์วิดีโอ MP4, WebM, MOV เป็นไฟล์ MP3 (128/320 Kbps) หรือ WAV</p>
                         </div>
                     </div>
                 </div>
 
-                <div class="p-8">
+                <div class="p-6 sm:p-8">
                     <!-- Upload Area -->
                     <div id="uploadArea"
-                        class="border-2 border-dashed border-gray-300 rounded-2xl p-10 text-center hover:bg-violet-50 hover:border-violet-300 transition cursor-pointer relative group">
-                        <input type="file" id="videoInput" accept="video/*,.wav,.mp4,.avi,.mov,.mkv"
+                        class="border-2 border-dashed border-slate-300 rounded-2xl p-10 text-center hover:bg-violet-50/50 hover:border-violet-400 transition cursor-pointer relative group">
+                        <input type="file" id="videoInput" accept="video/*,audio/*,.mp4,.webm,.mov,.m4v,.ogg,.wav,.m4a"
                             class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
-                        <div class="pointer-events-none space-y-4">
-                            <div
-                                class="w-20 h-20 bg-violet-100 text-violet-500 rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform shadow-sm">
-                                <i class="fas fa-video text-4xl"></i>
+                        <div class="pointer-events-none space-y-3">
+                            <div class="w-16 h-16 bg-violet-100 text-violet-600 rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform shadow-sm">
+                                <i class="fas fa-video text-3xl"></i>
                             </div>
-                            <p class="text-xl font-bold text-gray-700" id="uploadLabel">ลากไฟล์วิดีโอมาวางที่นี่</p>
-                            <p class="text-gray-500" id="uploadSub">หรือคลิกเพื่อเลือกไฟล์ (MP4, AVI, MOV, WAV)</p>
-                            <p class="text-xs text-gray-400">รองรับไฟล์ขนาดใหญ่สูงสุด 500MB</p>
+                            <p class="text-lg font-bold text-slate-700" id="uploadLabel">ลากไฟล์วิดีโอมาวางที่นี่</p>
+                            <p class="text-sm text-slate-500" id="uploadSub">หรือคลิกเพื่อเลือกไฟล์ (MP4, WebM, MOV, M4A, WAV)</p>
+                            <p class="text-xs text-slate-400">ไฟล์ไม่ถูกอัปโหลดออกนอกเครื่อง ทำงานทันทีในเบราว์เซอร์</p>
                         </div>
                     </div>
 
                     <!-- Options -->
-                    <div id="optionsArea"
-                        class="hidden mt-8 grid grid-cols-1 md:grid-cols-2 gap-6 bg-gray-50 p-6 rounded-xl border border-gray-200 animate-fade-in-up">
+                    <div id="optionsArea" class="hidden mt-6 grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-5 rounded-2xl border border-slate-200 animate-fade-in-up">
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-2">รูปแบบไฟล์เสียง</label>
-                            <select id="formatSelect"
-                                class="w-full rounded-xl border-gray-200 shadow-sm focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 p-3 text-sm bg-white">
-                                <option value="mp3">MP3 (Universal, High Quality)</option>
-                                <option value="m4a">M4A (AAC, Better Compression)</option>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">รูปแบบไฟล์เสียง</label>
+                            <select id="formatSelect" onchange="toggleBitrate()"
+                                class="w-full rounded-xl border border-slate-200 p-3 text-sm bg-white focus:border-violet-500 outline-none">
+                                <option value="mp3">MP3 (ไฟล์เสียงมาตรฐาน เล่นได้ทุกที่)</option>
+                                <option value="wav">WAV (ไม่บีบอัด คุณภาพต้นฉบับ)</option>
+                            </select>
+                        </div>
+                        <div id="bitrateBox">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">คุณภาพบิตเรต</label>
+                            <select id="bitrateSelect"
+                                class="w-full rounded-xl border border-slate-200 p-3 text-sm bg-white focus:border-violet-500 outline-none">
+                                <option value="128">128 Kbps (มาตรฐาน)</option>
+                                <option value="192" selected>192 Kbps (คมชัด)</option>
+                                <option value="320">320 Kbps (สูงสุด)</option>
                             </select>
                         </div>
                         <div class="flex items-end">
                             <button id="convertBtn" onclick="convertVideo()"
-                                class="w-full bg-gradient-to-r from-violet-500 to-fuchsia-600 text-white font-bold py-3 px-4 rounded-xl hover:from-violet-600 hover:to-fuchsia-700 transition-all shadow-lg shadow-violet-500/30 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                                class="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-bold py-3 px-4 rounded-xl hover:from-violet-700 hover:to-fuchsia-700 transition-all shadow-lg shadow-violet-500/25 flex items-center justify-center gap-2 disabled:opacity-50">
                                 <i class="fas fa-music" id="convertIcon"></i>
-                                <span id="convertLabel">เริ่มแปลงไฟล์</span>
+                                <span id="convertLabel">เริ่มแยกเสียง</span>
                             </button>
                         </div>
                     </div>
 
                     <!-- Progress -->
-                    <div id="progressArea" class="hidden mt-8">
+                    <div id="progressArea" class="hidden mt-6">
                         <div class="flex justify-between items-center mb-2">
-                            <span class="text-sm font-semibold text-gray-700"
-                                id="progressText">กำลังอัปโหลดและแปลงไฟล์...</span>
-                            <span class="text-sm font-bold text-violet-600" id="progressPercent">0%</span>
+                            <span class="text-sm font-bold text-slate-700" id="progressText">กำลังอ่านไฟล์วิดีโอ...</span>
+                            <span class="text-sm font-extrabold text-violet-600 font-mono" id="progressPercent">0%</span>
                         </div>
-                        <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
-                            <div id="progressBar"
-                                class="bg-gradient-to-r from-violet-500 to-fuchsia-500 h-3 rounded-full transition-all duration-300"
-                                style="width:0%"></div>
+                        <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+                            <div id="progressBar" class="bg-gradient-to-r from-violet-500 to-fuchsia-500 h-3 rounded-full transition-all duration-200" style="width:0%"></div>
                         </div>
-                        <p class="text-xs text-gray-400 mt-2 text-center">กระบวนการนี้อาจใช้เวลาสักครู่
-                            ขึ้นอยู่กับขนาดไฟล์</p>
                     </div>
 
                     <!-- Results -->
-                    <div id="resultArea" class="hidden mt-10 animate-fade-in-up">
-                        <div class="bg-green-50 border border-green-200 rounded-2xl p-6 text-center">
-                            <div
-                                class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <i class="fas fa-check text-2xl text-green-600"></i>
+                    <div id="resultArea" class="hidden mt-8 animate-fade-in-up">
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-center">
+                            <div class="w-14 h-14 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                                <i class="fas fa-check text-2xl text-emerald-600"></i>
                             </div>
-                            <h3 class="text-xl font-bold text-gray-800 mb-2">แปลงไฟล์สำเร็จ!</h3>
-                            <p class="text-gray-600 mb-6" id="resultFilename">audio.mp3</p>
-                            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                            <h3 class="text-xl font-bold text-slate-800 mb-1">แยกเสียงสำเร็จ!</h3>
+                            <p class="text-sm text-slate-600 mb-4" id="resultFilename">audio.mp3</p>
+                            <audio id="audioPreview" controls class="w-full max-w-md mx-auto mb-5"></audio>
+                            <div class="flex flex-col sm:flex-row justify-center gap-3">
                                 <a id="downloadBtn" href="#" download
-                                    class="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold py-3 px-8 rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all shadow-lg flex items-center justify-center gap-2">
+                                    class="bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold py-3 px-8 rounded-xl hover:from-emerald-600 hover:to-teal-700 transition-all shadow-lg flex items-center justify-center gap-2">
                                     <i class="fas fa-download"></i> ดาวน์โหลดไฟล์เสียง
                                 </a>
                                 <button onclick="location.reload()"
-                                    class="bg-white border text-gray-600 font-bold py-3 px-6 rounded-xl hover:bg-gray-50 transition-all flex items-center justify-center gap-2">
+                                    class="bg-white border border-slate-200 text-slate-600 font-bold py-3 px-6 rounded-xl hover:bg-slate-50 transition-all">
                                     แปลงไฟล์อื่น
                                 </button>
                             </div>
@@ -143,7 +124,7 @@
     </main>
     <div id="footer"></div>
 
-    <script src="../js/app.js?v=2"></script>
+    <script src="../js/app.js?v=3"></script>
     <script>
         App.setBaseUrl('../api/');
         App.renderNavbar('navbar', '../');
@@ -151,7 +132,13 @@
 
         let currentFile = null;
 
-        document.getElementById('videoInput').addEventListener('change', function (e) {
+        function toggleBitrate() {
+            const isMp3 = document.getElementById('formatSelect').value === 'mp3';
+            document.getElementById('bitrateBox').classList.toggle('opacity-40', !isMp3);
+            document.getElementById('bitrateSelect').disabled = !isMp3;
+        }
+
+        document.getElementById('videoInput').addEventListener('change', (e) => {
             if (e.target.files.length > 0) {
                 currentFile = e.target.files[0];
                 document.getElementById('optionsArea').classList.remove('hidden');
@@ -159,102 +146,138 @@
                 document.getElementById('progressArea').classList.add('hidden');
                 document.getElementById('uploadLabel').textContent = currentFile.name;
                 document.getElementById('uploadSub').textContent = App.formatBytes(currentFile.size);
-                document.getElementById('uploadArea').classList.add('bg-violet-50', 'border-violet-300');
+                document.getElementById('uploadArea').classList.add('bg-violet-50', 'border-violet-400');
             }
         });
 
+        function setP(pct, text) {
+            document.getElementById('progressBar').style.width = Math.min(100, Math.round(pct)) + '%';
+            document.getElementById('progressPercent').textContent = Math.min(100, Math.round(pct)) + '%';
+            if (text) document.getElementById('progressText').textContent = text;
+        }
+
+        function encodeWav(audioBuffer) {
+            const numCh = Math.min(2, audioBuffer.numberOfChannels);
+            const sampleRate = audioBuffer.sampleRate;
+            const len = audioBuffer.length * numCh * 2;
+            const buffer = new ArrayBuffer(44 + len);
+            const view = new DataView(buffer);
+            const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+
+            writeStr(0, 'RIFF');
+            view.setUint32(4, 36 + len, true);
+            writeStr(8, 'WAVE');
+            writeStr(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, numCh, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * numCh * 2, true);
+            view.setUint16(32, numCh * 2, true);
+            view.setUint16(34, 16, true);
+            writeStr(36, 'data');
+            view.setUint32(40, len, true);
+
+            const channels = [];
+            for (let c = 0; c < numCh; c++) channels.push(audioBuffer.getChannelData(c));
+            let offset = 44;
+            for (let i = 0; i < audioBuffer.length; i++) {
+                for (let c = 0; c < numCh; c++) {
+                    const s = Math.max(-1, Math.min(1, channels[c][i]));
+                    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+                    offset += 2;
+                }
+            }
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        async function encodeMp3(audioBuffer, kbps) {
+            const numCh = Math.min(2, audioBuffer.numberOfChannels);
+            const enc = new lamejs.Mp3Encoder(numCh, audioBuffer.sampleRate, kbps);
+            const left = audioBuffer.getChannelData(0);
+            const right = numCh > 1 ? audioBuffer.getChannelData(1) : left;
+            const toI16 = (arr, start, n) => {
+                const out = new Int16Array(n);
+                for (let i = 0; i < n; i++) {
+                    const s = Math.max(-1, Math.min(1, arr[start + i]));
+                    out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+                }
+                return out;
+            };
+
+            const chunks = [];
+            const block = 1152 * 20;
+            for (let i = 0; i < left.length; i += block) {
+                const n = Math.min(block, left.length - i);
+                const buf = numCh === 1
+                    ? enc.encodeBuffer(toI16(left, i, n))
+                    : enc.encodeBuffer(toI16(left, i, n), toI16(right, i, n));
+                if (buf.length) chunks.push(buf);
+                if (i % (block * 4) === 0) {
+                    setP(40 + (i / left.length) * 58, `กำลังเข้ารหัส MP3 (${kbps} Kbps)...`);
+                    await new Promise(r => setTimeout(r, 0));
+                }
+            }
+            const end = enc.flush();
+            if (end.length) chunks.push(end);
+            return new Blob(chunks, { type: 'audio/mpeg' });
+        }
+
         async function convertVideo() {
             if (!currentFile) return;
-
             if (!(await App.Usage.use('video2audio'))) return;
 
             const btn = document.getElementById('convertBtn');
             btn.disabled = true;
             document.getElementById('convertIcon').className = 'fas fa-spinner fa-spin';
-            document.getElementById('convertLabel').textContent = 'กำลังดำเนินการ...';
+            document.getElementById('convertLabel').textContent = 'กำลังแยกเสียง...';
             document.getElementById('progressArea').classList.remove('hidden');
             document.getElementById('resultArea').classList.add('hidden');
-            document.getElementById('progressBar').style.width = '5%';
-            document.getElementById('progressPercent').textContent = '5%';
-            document.getElementById('progressText').textContent = 'กำลังอัปโหลดไฟล์...';
 
-            const formData = new FormData();
-            formData.append('file', currentFile);
-            formData.append('format', document.getElementById('formatSelect').value);
+            try {
+                setP(10, 'กำลังอ่านข้อมูลไฟล์...');
+                const arrBuf = await currentFile.arrayBuffer();
 
-            const xhr = new XMLHttpRequest();
-            xhr.open('POST', '../api/video2audio.php', true);
+                setP(25, 'กำลังถอดรหัสแทร็กเสียงจากวิดีโอ...');
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const audioBuffer = await ctx.decodeAudioData(arrBuf);
 
-            // Upload progress (0–80%)
-            xhr.upload.onprogress = function (e) {
-                if (e.lengthComputable) {
-                    const pct = Math.round((e.loaded / e.total) * 80);
-                    document.getElementById('progressBar').style.width = pct + '%';
-                    document.getElementById('progressPercent').textContent = pct + '%';
-                    document.getElementById('progressText').textContent = 'กำลังอัปโหลดไฟล์...';
+                const fmt = document.getElementById('formatSelect').value;
+                const kbps = Number(document.getElementById('bitrateSelect').value || 192);
+                let outBlob;
+                if (fmt === 'wav') {
+                    setP(65, 'กำลังสร้างไฟล์ WAV...');
+                    outBlob = encodeWav(audioBuffer);
+                } else {
+                    outBlob = await encodeMp3(audioBuffer, kbps);
                 }
-            };
+                await ctx.close().catch(() => {});
 
-            xhr.onload = async function () {
-                try {
-                    // Show converting phase
-                    document.getElementById('progressBar').style.width = '90%';
-                    document.getElementById('progressPercent').textContent = '90%';
-                    document.getElementById('progressText').textContent = 'กำลังแปลงไฟล์...';
+                const baseName = currentFile.name.replace(/\.[^.]+$/, '');
+                const outName = `${baseName}.${fmt}`;
+                const outUrl = URL.createObjectURL(outBlob);
 
-                    const res = JSON.parse(xhr.responseText);
+                setP(100, 'เสร็จสิ้น!');
+                document.getElementById('resultFilename').textContent = `${outName} (${App.formatBytes(outBlob.size)})`;
+                document.getElementById('audioPreview').src = outUrl;
+                document.getElementById('downloadBtn').href = outUrl;
+                document.getElementById('downloadBtn').download = outName;
+                document.getElementById('resultArea').classList.remove('hidden');
 
-                    if (res.success) {
-                        document.getElementById('progressBar').style.width = '100%';
-                        document.getElementById('progressPercent').textContent = '100%';
-                        document.getElementById('progressText').textContent = 'เสร็จสิ้น!';
-
-                        document.getElementById('resultFilename').textContent =
-                            res.filename + ' (' + App.formatBytes(res.size) + ')';
-                        document.getElementById('downloadBtn').href = '../' + res.downloadUrl;
-                        document.getElementById('downloadBtn').download = res.filename;
-                        document.getElementById('resultArea').classList.remove('hidden');
-
-                        App.Logs.add('แปลงไฟล์ Video to Audio', currentFile.size, res.size, 'success', res.filename);
-
-                        await App.FileTracker.trackFile({
-                            tool: 'video2audio',
-                            originalFilename: currentFile.name,
-                            fileSize: currentFile.size,
-                            outputFilename: res.filename,
-                            outputSize: res.size,
-                            outputPath: res.downloadUrl // Ensure download link works in history
-                        });
-                    } else {
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'เกิดข้อผิดพลาด',
-                            text: res.message,
-                            footer: res.debug ? `<code class="text-xs">${res.debug}</code>` : ''
-                        });
-                    }
-                } catch (parseErr) {
-                    Swal.fire({ icon: 'error', title: 'Server Error', text: 'ไม่สามารถอ่านผลลัพธ์จาก Server ได้' });
-                    console.error('Raw response:', xhr.responseText);
-                } finally {
-                    btn.disabled = false;
-                    document.getElementById('convertIcon').className = 'fas fa-music';
-                    document.getElementById('convertLabel').textContent = 'เริ่มแปลงไฟล์';
-                }
-            };
-
-            xhr.onerror = function () {
-                Swal.fire({ icon: 'error', title: 'Network Error', text: 'ไม่สามารถเชื่อมต่อ Server ได้' });
+                App.Logs.add('แปลงวิดีโอเป็นเสียง', currentFile.size, outBlob.size, 'success', outName);
+            } catch (err) {
+                console.error(err);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'ไม่สามารถถอดรหัสไฟล์นี้ได้',
+                    text: 'กรุณาใช้ไฟล์ MP4 (H.264/AAC), WebM, MOV หรือ WAV ที่เบราว์เซอร์รองรับ (' + err.message + ')',
+                });
+            } finally {
                 btn.disabled = false;
                 document.getElementById('convertIcon').className = 'fas fa-music';
-                document.getElementById('convertLabel').textContent = 'เริ่มแปลงไฟล์';
-            };
-
-            xhr.send(formData);
+                document.getElementById('convertLabel').textContent = 'เริ่มแยกเสียง';
+            }
         }
-
-        // Init History
-        App.History.init('video2audio');
     </script>
 </body>
 

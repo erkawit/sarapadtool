@@ -9,7 +9,7 @@ const App = (() => {
     // --- Configuration ---
     const CONFIG = {
         APP_NAME: 'SarapadTool',
-        API_BASE: 'api/', // Default
+        API_BASE: '/api/', // Vercel Node.js Serverless APIs backed by Neon Postgres
         PREFIX: '', // path prefix for subdirectories
         GUEST_USAGE_LIMIT: 10, // max actions per tool for guests (by IP)
         GOOGLE_CLIENT_ID: '831aborb6-dummy.apps.googleusercontent.com', // Replace with real Google Client ID
@@ -42,7 +42,7 @@ const App = (() => {
 
         async refreshProfile() {
             try {
-                const res = await fetch(CONFIG.API_BASE + 'auth.php?action=get_profile', {
+                const res = await fetch(CONFIG.API_BASE + 'auth?action=get_profile', {
                     method: 'GET',
                     credentials: 'include'
                 });
@@ -70,12 +70,18 @@ const App = (() => {
 
         async register(name, email, password, username = '') {
             try {
-                const res = await fetch(CONFIG.API_BASE + 'auth.php', {
+                const res = await fetch(CONFIG.API_BASE + 'auth', {
                     method: 'POST',
+                    credentials: 'include',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ action: 'register', name, email, password, username })
                 });
-                return await res.json();
+                const data = await res.json();
+                if (data.success && data.user) {
+                    dbSet('current_user', data.user);
+                    dbSet('current_user_id', data.user.id);
+                }
+                return data;
             } catch (err) {
                 return { success: false, message: 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้: ' + err.message };
             }
@@ -83,7 +89,7 @@ const App = (() => {
 
         async login(identifier, password) {
             try {
-                const res = await fetch(CONFIG.API_BASE + 'auth.php', {
+                const res = await fetch(CONFIG.API_BASE + 'auth', {
                     method: 'POST',
                     credentials: 'include',
                     headers: { 'Content-Type': 'application/json' },
@@ -115,7 +121,7 @@ const App = (() => {
 
         async googleLogin(googleUser) {
             try {
-                const res = await fetch(CONFIG.API_BASE + 'auth.php', {
+                const res = await fetch(CONFIG.API_BASE + 'auth', {
                     method: 'POST',
                     credentials: 'include',
                     headers: { 'Content-Type': 'application/json' },
@@ -153,6 +159,7 @@ const App = (() => {
         logout() {
             localStorage.removeItem('spt_current_user');
             localStorage.removeItem('spt_current_user_id');
+            fetch(CONFIG.API_BASE + 'auth?action=logout', { method: 'POST', credentials: 'include' }).catch(() => {});
         },
 
         confirmLogout() {
@@ -209,8 +216,9 @@ const App = (() => {
                 const { full_name, username, email } = res.value;
                 if (!full_name || !email) { Swal.fire('ข้อผิดพลาด', 'กรุณากรอกชื่อและอีเมล', 'warning'); return; }
                 try {
-                    const r = await fetch(CONFIG.API_BASE + 'auth.php', {
+                    const r = await fetch(CONFIG.API_BASE + 'auth', {
                         method: 'POST',
+                        credentials: 'include',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ action: 'update_profile', user_id: u.id, full_name, username, email })
                     });
@@ -265,8 +273,9 @@ const App = (() => {
             }).then(async (res) => {
                 if (!res.isConfirmed) return;
                 try {
-                    const r = await fetch(CONFIG.API_BASE + 'auth.php', {
+                    const r = await fetch(CONFIG.API_BASE + 'auth', {
                         method: 'POST',
+                        credentials: 'include',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ action: 'change_password', user_id: u.id, ...res.value })
                     });
@@ -292,7 +301,7 @@ const App = (() => {
                 return { allowed: true, count: 0, limit: Infinity };
             }
             try {
-                const res = await fetch(CONFIG.API_BASE + 'auth.php', {
+                const res = await fetch(CONFIG.API_BASE + 'auth', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ action: 'check_usage', tool: toolName })
@@ -314,7 +323,7 @@ const App = (() => {
         async trackUsage(toolName) {
             const userId = Auth.isLoggedIn() ? Auth.getCurrentUser().id : null;
             try {
-                await fetch(CONFIG.API_BASE + 'auth.php', {
+                await fetch(CONFIG.API_BASE + 'auth', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -572,7 +581,7 @@ const App = (() => {
         async trackFile(options) {
             const userId = Auth.isLoggedIn() ? Auth.getCurrentUser().id : null;
             try {
-                const res = await fetch(CONFIG.API_BASE + 'cleanup.php', {
+                const res = await fetch(CONFIG.API_BASE + 'cleanup', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -606,7 +615,7 @@ const App = (() => {
          */
         async markDownloaded(options) {
             try {
-                const res = await fetch(CONFIG.API_BASE + 'cleanup.php', {
+                const res = await fetch(CONFIG.API_BASE + 'cleanup', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -642,7 +651,7 @@ const App = (() => {
          */
         async triggerCleanup() {
             try {
-                const res = await fetch(CONFIG.API_BASE + 'cleanup.php', {
+                const res = await fetch(CONFIG.API_BASE + 'cleanup', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ action: 'cleanup' })
@@ -661,7 +670,7 @@ const App = (() => {
         async getHistory(limit = 50) {
             const userId = Auth.isLoggedIn() ? Auth.getCurrentUser().id : null;
             try {
-                const res = await fetch(CONFIG.API_BASE + 'cleanup.php', {
+                const res = await fetch(CONFIG.API_BASE + 'cleanup', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -707,7 +716,7 @@ const App = (() => {
     const Stats = {
         async fetch(toolName) {
             try {
-                const res = await fetch(CONFIG.API_BASE + 'stats.php?action=view&tool=' + toolName);
+                const res = await fetch(CONFIG.API_BASE + 'stats?action=view&tool=' + toolName);
                 const data = await res.json();
                 if (data.success) {
                     this.render(data);
@@ -877,16 +886,14 @@ const App = (() => {
                 const { subject, type, details, imageFile } = result.value;
                 const user = App.Auth.getCurrentUser();
 
-                const formData = new FormData();
-                formData.append('action', 'submit_report');
-                formData.append('subject', subject);
-                formData.append('problem_type', type);
-                formData.append('details', details);
-                if (user && user.id) {
-                    formData.append('user_id', user.id);
-                }
-                if (imageFile) {
-                    formData.append('image', imageFile);
+                let image_data = null;
+                if (imageFile && imageFile.size <= 1.5 * 1024 * 1024) {
+                    image_data = await new Promise((resolve) => {
+                        const r = new FileReader();
+                        r.onload = () => resolve(r.result);
+                        r.onerror = () => resolve(null);
+                        r.readAsDataURL(imageFile);
+                    });
                 }
 
                 Swal.fire({
@@ -896,9 +903,18 @@ const App = (() => {
                 });
 
                 try {
-                    const res = await fetch(CONFIG.API_BASE + 'report.php', {
+                    const res = await fetch(CONFIG.API_BASE + 'report', {
                         method: 'POST',
-                        body: formData
+                        credentials: 'include',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            action: 'submit_report',
+                            subject,
+                            problem_type: type,
+                            details,
+                            user_id: user?.id || null,
+                            image_data,
+                        })
                     });
                     const data = await res.json();
                     if (data.success) {
@@ -922,14 +938,18 @@ const App = (() => {
     // Auto-init stats if page has tool ID
     document.addEventListener('DOMContentLoaded', () => {
         // Map page filename to tool name
-        const path = location.pathname;
+        const path = location.pathname.replace(/\.html$/, '');
         let tool = '';
-        if (path.includes('qrcode.html')) tool = 'qrcode';
-        else if (path.includes('barcode.html')) tool = 'barcode';
-        else if (path.includes('shorten.html')) tool = 'shorten';
-        else if (path.includes('pdf2img.html')) tool = 'pdf2img';
-        else if (path.includes('resize.html')) tool = 'resize';
-        else if (path.includes('zip.html')) tool = 'zip';
+        if (path.endsWith('/qrcode')) tool = 'qrcode';
+        else if (path.endsWith('/barcode')) tool = 'barcode';
+        else if (path.endsWith('/shorten')) tool = 'shorten';
+        else if (path.endsWith('/pdf2img')) tool = 'pdf2img';
+        else if (path.endsWith('/resize')) tool = 'resize';
+        else if (path.endsWith('/zip')) tool = 'zip';
+        else if (path.endsWith('/ytdl')) tool = 'ytdl';
+        else if (path.endsWith('/word2pdf')) tool = 'word2pdf';
+        else if (path.endsWith('/excel2pdf')) tool = 'excel2pdf';
+        else if (path.endsWith('/ppt2pdf')) tool = 'ppt2pdf';
 
         if (tool) {
             Stats.fetch(tool);
@@ -1130,39 +1150,21 @@ const App = (() => {
 
     // Update FileTracker to support client-side file upload for history
     FileTracker.trackClientFile = async function (toolName, blob, filename) {
-        const formData = new FormData();
-        formData.append('file', blob, filename);
-
         try {
-            // 1. Upload to server
-            const upRes = await fetch(CONFIG.API_BASE + 'upload_history.php', {
-                method: 'POST',
-                body: formData
+            const trackRes = await this.trackFile({
+                tool: toolName,
+                originalFilename: filename,
+                fileSize: blob.size,
+                outputFilename: filename,
+                outputSize: blob.size,
             });
-            const upData = await upRes.json();
-
-            if (upData.success) {
-                // 2. Track in DB
-                const trackRes = await this.trackFile({
-                    tool: toolName,
-                    originalFilename: filename,
-                    fileSize: blob.size,
-                    outputFilename: filename, // same name for download
-                    outputSize: blob.size,
-                    outputPath: upData.filepath, // path for download
-                    storedFilename: upData.filename // actual stored name
-                });
-
-                // 3. Mark downloaded (since user just downloaded it client-side)
-                if (trackRes) {
-                    await this.markDownloaded({ fileId: trackRes });
-                    // Refresh history if present
-                    if (App.History && App.History.toolName === toolName) {
-                        App.History.render();
-                    }
+            if (trackRes) {
+                await this.markDownloaded({ fileId: trackRes });
+                if (App.History && App.History.toolName === toolName) {
+                    App.History.render();
                 }
-                return trackRes;
             }
+            return trackRes;
         } catch (e) { console.warn("Track client file error", e); }
         return null;
     };

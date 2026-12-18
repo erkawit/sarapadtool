@@ -1,0 +1,15 @@
+{
+  "name": "sarapadtool",
+  "version": "2.0.0",
+  "private": true,
+  "description": "SarapadTool v2 - Modern All-in-One Web Utility Suite backed by Neon Postgres & Vercel Serverless Functions",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@distube/ytdl-core": "^4.16.12",
+    "pg": "^8.13.1",
+    "youtubei.js": "^13.4.0"
+  }
+}

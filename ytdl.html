@@ -4,365 +4,214 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description"
-        content="ดาวน์โหลดวิดีโอ YouTube เป็น MP4 หรือ MP3 คุณภาพสูง รองรับ 240p 480p 720p 1080p และ MP3 128/320Kbps">
-    <title>ดาวน์โหลด YouTube | SarapadTool</title>
+    <title>ดาวน์โหลด YouTube (MP4 / MP3 / M4A) | SarapadTool</title>
     <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
     <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <script>
-        tailwind.config = {
-            theme: { extend: { fontFamily: { sans: ['"Noto Sans Thai"', 'sans-serif'] } } }
-        }
-    </script>
+    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Noto Sans Thai"', 'sans-serif'] } } } }</script>
     <style>
-        body {
-            font-family: 'Noto Sans Thai', sans-serif;
-        }
-
-        @keyframes fadeInUp {
-            from {
-                opacity: 0;
-                transform: translateY(16px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .animate-fade-in-up {
-            animation: fadeInUp .4s ease-out both;
-        }
-
-        @keyframes spin {
-            to {
-                transform: rotate(360deg);
-            }
-        }
-
-        .spin {
-            animation: spin 1s linear infinite;
-        }
-
-        @keyframes pulse-glow {
-
-            0%,
-            100% {
-                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
-            }
-
-            50% {
-                box-shadow: 0 0 0 12px rgba(239, 68, 68, 0);
-            }
-        }
-
-        .pulse-glow {
-            animation: pulse-glow 2s ease-in-out infinite;
-        }
-
-        @keyframes progress-stripe {
-            from {
-                background-position: 40px 0;
-            }
-
-            to {
-                background-position: 0 0;
-            }
-        }
-
-        .progress-bar-animated {
-            background-image: linear-gradient(45deg,
-                    rgba(255, 255, 255, .15) 25%,
-                    transparent 25%,
-                    transparent 50%,
-                    rgba(255, 255, 255, .15) 50%,
-                    rgba(255, 255, 255, .15) 75%,
-                    transparent 75%,
-                    transparent);
-            background-size: 40px 40px;
-            animation: progress-stripe 1s linear infinite;
-        }
-
-        .quality-btn {
-            transition: all .2s;
-        }
-
+        body { font-family: 'Noto Sans Thai', sans-serif; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in-up { animation: fadeInUp .35s ease-out both; }
         .quality-btn.active {
-            background: linear-gradient(135deg, #ef4444, #dc2626);
-            color: #fff;
-            border-color: #dc2626;
-            box-shadow: 0 4px 14px rgba(239, 68, 68, .35);
-            transform: translateY(-1px);
+            border-color: #ef4444;
+            background: linear-gradient(135deg, #fef2f2, #fff1f2);
+            color: #dc2626;
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, .15);
         }
-
         .quality-btn-audio.active {
-            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
-            color: #fff;
             border-color: #7c3aed;
-            box-shadow: 0 4px 14px rgba(139, 92, 246, .35);
-            transform: translateY(-1px);
+            background: linear-gradient(135deg, #f5f3ff, #ede9fe);
+            color: #6d28d9;
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, .15);
         }
-
-        /* Full-width on desktop */
-        @media (min-width: 768px) {
-            .tool-container {
-                max-width: 100% !important;
-            }
-        }
-
-        .thumbnail-shimmer {
-            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
-            background-size: 200% 100%;
-            animation: shimmer 1.5s infinite;
-        }
-
-        @keyframes shimmer {
-            0% {
-                background-position: 200% 0;
-            }
-
-            100% {
-                background-position: -200% 0;
-            }
-        }
-
         .tab-btn.active {
             background: white;
             color: #1f2937;
-            box-shadow: 0 1px 4px rgba(0, 0, 0, .12);
-        }
-
-        .dl-btn {
-            position: relative;
-            overflow: hidden;
-        }
-
-        .dl-btn::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .2), transparent);
-            transform: translateX(-100%);
-            transition: transform .5s;
-        }
-
-        .dl-btn:hover::after {
-            transform: translateX(100%);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, .08);
         }
     </style>
 </head>
 
-<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
     <div id="navbar"></div>
 
     <main class="flex-grow">
-        <div class="tool-container max-w-3xl mx-auto px-4 py-8">
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="max-w-4xl mx-auto px-4 py-8">
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
 
                 <!-- Header -->
-                <div
-                    class="bg-gradient-to-r from-red-500 via-rose-500 to-pink-600 p-6 text-white relative overflow-hidden">
-                    <div class="absolute inset-0 opacity-10">
-                        <div class="absolute -top-8 -right-8 w-48 h-48 bg-white rounded-full"></div>
-                        <div class="absolute -bottom-12 -left-12 w-64 h-64 bg-white rounded-full"></div>
-                    </div>
+                <div class="bg-gradient-to-r from-red-600 via-rose-600 to-pink-600 p-6 sm:p-8 text-white relative overflow-hidden">
+                    <div class="absolute -top-10 -right-10 w-52 h-52 bg-white/10 rounded-full blur-2xl"></div>
                     <div class="flex items-center gap-4 relative z-10">
-                        <div
-                            class="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-sm pulse-glow flex-shrink-0">
+                        <div class="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-sm flex-shrink-0 shadow-lg">
                             <i class="fab fa-youtube text-3xl"></i>
                         </div>
                         <div>
-                            <h1 class="text-2xl font-extrabold">ดาวน์โหลด YouTube</h1>
-                            <p class="text-red-100 text-sm mt-0.5">วิดีโอ MP4 (240p–1080p) และ เสียง MP3 (128/320 Kbps)
-                            </p>
+                            <div class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/20 px-2.5 py-0.5 rounded-full mb-1">
+                                <span class="w-2 h-2 bg-emerald-300 rounded-full animate-pulse"></span> พร้อมใช้งานจริง · วิดีโอ & เสียง
+                            </div>
+                            <h1 class="text-2xl sm:text-3xl font-extrabold">ดาวน์โหลด YouTube</h1>
+                            <p class="text-red-100 text-sm mt-0.5">ดาวน์โหลดวิดีโอ MP4 และแปลงเป็นเสียง MP3 / M4A คุณภาพสูง</p>
                         </div>
                     </div>
                 </div>
 
                 <div class="p-6 sm:p-8">
-
                     <!-- URL Input -->
                     <div class="mb-6">
-                        <label class="block text-sm font-bold text-gray-700 mb-2">
+                        <label class="block text-sm font-bold text-slate-700 mb-2">
                             <i class="fab fa-youtube text-red-500 mr-1.5"></i>วาง URL วิดีโอ YouTube
                         </label>
-                        <div class="flex gap-2">
+                        <div class="flex flex-col sm:flex-row gap-2.5">
                             <div class="relative flex-1">
-                                <input type="url" id="ytUrl" placeholder="https://www.youtube.com/watch?v=..."
-                                    class="w-full pl-4 pr-10 py-3.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-red-400 focus:ring-2 focus:ring-red-400/20 text-sm transition outline-none font-mono"
-                                    oninput="onUrlInput(this.value)">
+                                <input type="url" id="ytUrl" placeholder="https://www.youtube.com/watch?v=... หรือ https://youtu.be/..."
+                                    class="w-full pl-4 pr-10 py-3.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-red-500 focus:ring-4 focus:ring-red-500/10 text-sm transition outline-none font-mono"
+                                    oninput="onUrlInput(this.value)"
+                                    onkeydown="if(event.key==='Enter') fetchInfo()">
                                 <button id="btnClear" onclick="clearUrl()"
-                                    class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition">
+                                    class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition">
                                     <i class="fas fa-times-circle"></i>
                                 </button>
                             </div>
                             <button id="btnFetch" onclick="fetchInfo()"
-                                class="dl-btn bg-gradient-to-r from-red-500 to-rose-600 text-white font-bold px-6 py-3.5 rounded-xl hover:from-red-600 hover:to-rose-700 transition-all shadow-lg shadow-red-500/30 flex items-center gap-2 whitespace-nowrap">
+                                class="bg-gradient-to-r from-red-600 to-rose-600 text-white font-bold px-7 py-3.5 rounded-xl hover:from-red-700 hover:to-rose-700 transition-all shadow-lg shadow-red-500/25 flex items-center justify-center gap-2 whitespace-nowrap">
                                 <i class="fas fa-search" id="fetchIcon"></i>
-                                <span id="fetchText">ค้นหา</span>
+                                <span id="fetchText">ดึงข้อมูล</span>
                             </button>
                         </div>
-                        <p class="text-xs text-gray-400 mt-2 flex items-center gap-1.5">
+                        <p class="text-xs text-slate-400 mt-2 flex items-center gap-1.5">
                             <i class="fas fa-info-circle"></i>
-                            รองรับ youtube.com/watch, youtu.be, Shorts
+                            รองรับ youtube.com/watch, youtu.be, YouTube Shorts และ Live VOD
                         </p>
                     </div>
 
                     <!-- Video Info Card -->
                     <div id="infoCard" class="hidden mb-6 animate-fade-in-up">
-                        <div
-                            class="bg-gradient-to-br from-gray-50 to-gray-100/50 rounded-2xl border border-gray-200 overflow-hidden">
-                            <!-- Thumbnail + Meta -->
-                            <div class="flex gap-4 p-4">
-                                <div class="flex-shrink-0 w-32 sm:w-40">
-                                    <div id="thumbShimmer" class="thumbnail-shimmer w-full aspect-video rounded-xl">
-                                    </div>
+                        <div class="bg-slate-50 rounded-2xl border border-slate-200 overflow-hidden">
+                            <div class="flex flex-col sm:flex-row gap-4 p-4 sm:p-5 bg-white border-b border-slate-100">
+                                <div class="flex-shrink-0 w-full sm:w-48">
                                     <img id="thumbnail" src="" alt="thumbnail"
-                                        class="hidden w-full aspect-video rounded-xl object-cover shadow-md"
-                                        onload="document.getElementById('thumbShimmer').classList.add('hidden'); this.classList.remove('hidden')">
+                                        class="w-full aspect-video rounded-xl object-cover shadow-md bg-slate-200">
                                 </div>
                                 <div class="flex-1 min-w-0">
-                                    <h2 id="videoTitle"
-                                        class="font-bold text-gray-900 text-sm sm:text-base leading-snug mb-2 line-clamp-3">
-                                    </h2>
-                                    <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
-                                        <span id="videoChannel" class="flex items-center gap-1"><i
-                                                class="fas fa-user-circle text-red-400"></i><span></span></span>
-                                        <span id="videoDuration" class="flex items-center gap-1"><i
-                                                class="fas fa-clock text-blue-400"></i><span></span></span>
-                                        <span id="videoViews" class="flex items-center gap-1"><i
-                                                class="fas fa-eye text-green-400"></i><span></span></span>
+                                    <h2 id="videoTitle" class="font-bold text-slate-900 text-base sm:text-lg leading-snug mb-2"></h2>
+                                    <div class="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-slate-500">
+                                        <span id="videoChannel" class="flex items-center gap-1.5"><i class="fas fa-user-circle text-red-500"></i><span>-</span></span>
+                                        <span id="videoDuration" class="flex items-center gap-1.5"><i class="fas fa-clock text-blue-500"></i><span>-</span></span>
+                                        <span id="videoViews" class="flex items-center gap-1.5"><i class="fas fa-eye text-emerald-500"></i><span>-</span></span>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Tab switcher -->
-                            <div class="px-4 pb-4">
-                                <div class="bg-gray-200/60 rounded-xl p-1 flex gap-1 mb-4">
+                            <!-- Tabs -->
+                            <div class="p-4 sm:p-5">
+                                <div class="bg-slate-200/70 rounded-xl p-1 flex gap-1 mb-5">
                                     <button id="tabVideo" onclick="switchTab('video')"
-                                        class="tab-btn active flex-1 py-2 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2">
+                                        class="tab-btn active flex-1 py-2.5 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2">
                                         <i class="fas fa-film text-red-500"></i> วิดีโอ MP4
                                     </button>
                                     <button id="tabAudio" onclick="switchTab('audio')"
-                                        class="tab-btn flex-1 py-2 rounded-lg text-sm font-semibold text-gray-500 transition-all flex items-center justify-center gap-2">
-                                        <i class="fas fa-music text-purple-500"></i> เสียง MP3
+                                        class="tab-btn flex-1 py-2.5 rounded-lg text-sm font-bold text-slate-500 transition-all flex items-center justify-center gap-2">
+                                        <i class="fas fa-music text-violet-600"></i> เสียง MP3 / M4A
                                     </button>
                                 </div>
 
-                                <!-- Video Quality Panel -->
+                                <!-- Video Panel -->
                                 <div id="panelVideo">
-                                    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
-                                        เลือกความละเอียด</p>
-                                    <div id="videoQualityBtns" class="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-4">
-                                        <!-- Populated by JS -->
+                                    <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">เลือกความละเอียดวิดีโอ</p>
+                                    <div id="videoQualityBtns" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 mb-4"></div>
+                                    <div id="videoAudioNote" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4 text-xs text-amber-800 flex items-start gap-2">
+                                        <i class="fas fa-exclamation-triangle mt-0.5 text-amber-500"></i>
+                                        <span>ความละเอียด HD นี้เป็นสตรีมวิดีโออย่างเดียว (Video-only) หากต้องการไฟล์ที่มีทั้งภาพและเสียงพร้อมเล่นทันที แนะนำเลือกตัวเลือกที่มีป้าย <b>"มีเสียง"</b></span>
                                     </div>
                                     <button id="btnDownloadVideo" onclick="downloadVideo()"
-                                        class="dl-btn w-full bg-gradient-to-r from-red-500 to-rose-600 text-white font-bold py-3.5 rounded-xl hover:from-red-600 hover:to-rose-700 transition-all shadow-lg shadow-red-500/25 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                                        class="w-full bg-gradient-to-r from-red-600 to-rose-600 text-white font-bold py-3.5 rounded-xl hover:from-red-700 hover:to-rose-700 transition-all shadow-lg shadow-red-500/25 flex items-center justify-center gap-2 disabled:opacity-50">
                                         <i class="fas fa-download"></i>
-                                        <span id="dlVideoText">ดาวน์โหลดวิดีโอ</span>
+                                        <span id="dlVideoText">ดาวน์โหลดวิดีโอ MP4</span>
                                     </button>
                                 </div>
 
-                                <!-- Audio Quality Panel -->
+                                <!-- Audio Panel -->
                                 <div id="panelAudio" class="hidden">
-                                    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
-                                        เลือกคุณภาพเสียง</p>
-                                    <div class="grid grid-cols-2 gap-3 mb-4">
-                                        <button onclick="selectAudioBitrate(128)"
-                                            class="quality-btn quality-btn-audio active border-2 border-gray-200 rounded-xl p-4 text-center transition-all"
-                                            data-bitrate="128">
-                                            <div class="text-2xl font-extrabold text-gray-800 mb-0.5">128</div>
-                                            <div class="text-xs text-gray-500 font-medium">Kbps · มาตรฐาน</div>
-                                            <div class="text-[10px] text-gray-400 mt-1">ขนาดเล็ก เหมาะฟังทั่วไป</div>
+                                    <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">เลือกรูปแบบและคุณภาพเสียง</p>
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                                        <button onclick="selectAudioMode('mp3', 128)"
+                                            class="quality-btn quality-btn-audio active border-2 border-slate-200 bg-white rounded-xl p-4 text-center transition-all"
+                                            data-mode="mp3-128">
+                                            <div class="text-lg font-extrabold text-slate-800">MP3 · 128k</div>
+                                            <div class="text-xs text-violet-600 font-semibold mt-0.5">มาตรฐาน (แนะนำ)</div>
+                                            <div class="text-[11px] text-slate-400 mt-1">ไฟล์ MP3 แท้ เล่นได้ทุกอุปกรณ์</div>
                                         </button>
-                                        <button onclick="selectAudioBitrate(320)"
-                                            class="quality-btn quality-btn-audio border-2 border-gray-200 rounded-xl p-4 text-center transition-all"
-                                            data-bitrate="320">
-                                            <div class="text-2xl font-extrabold text-gray-800 mb-0.5">320</div>
-                                            <div class="text-xs text-gray-500 font-medium">Kbps · คุณภาพสูง</div>
-                                            <div class="text-[10px] text-gray-400 mt-1">เสียงคมชัด เหมาะฟังเพลง</div>
+                                        <button onclick="selectAudioMode('mp3', 320)"
+                                            class="quality-btn quality-btn-audio border-2 border-slate-200 bg-white rounded-xl p-4 text-center transition-all"
+                                            data-mode="mp3-320">
+                                            <div class="text-lg font-extrabold text-slate-800">MP3 · 320k</div>
+                                            <div class="text-xs text-violet-600 font-semibold mt-0.5">คุณภาพสูงสุด</div>
+                                            <div class="text-[11px] text-slate-400 mt-1">เสียงคมชัดระดับสตูดิโอ</div>
                                         </button>
-                                    </div>
-                                    <div
-                                        class="bg-purple-50 border border-purple-100 rounded-xl p-3 mb-4 flex items-start gap-2">
-                                        <i class="fas fa-info-circle text-purple-400 mt-0.5 flex-shrink-0"></i>
-                                        <p class="text-xs text-purple-700">ระบบจะดาวน์โหลดวิดีโอแล้วแปลงเป็น MP3
-                                            อัตโนมัติ ไฟล์วิดีโอจะถูกลบทันทีหลังแปลงเสร็จ</p>
+                                        <button onclick="selectAudioMode('m4a', 128)"
+                                            class="quality-btn quality-btn-audio border-2 border-slate-200 bg-white rounded-xl p-4 text-center transition-all"
+                                            data-mode="m4a-128">
+                                            <div class="text-lg font-extrabold text-slate-800">M4A · AAC</div>
+                                            <div class="text-xs text-emerald-600 font-semibold mt-0.5">โหลดทันที ไม่ต้องรอแปลง</div>
+                                            <div class="text-[11px] text-slate-400 mt-1">ต้นฉบับจาก YouTube โดยตรง</div>
+                                        </button>
                                     </div>
                                     <button id="btnDownloadAudio" onclick="downloadAudio()"
-                                        class="dl-btn w-full bg-gradient-to-r from-purple-500 to-violet-600 text-white font-bold py-3.5 rounded-xl hover:from-purple-600 hover:to-violet-700 transition-all shadow-lg shadow-purple-500/25 flex items-center justify-center gap-2">
+                                        class="w-full bg-gradient-to-r from-violet-600 to-purple-600 text-white font-bold py-3.5 rounded-xl hover:from-violet-700 hover:to-purple-700 transition-all shadow-lg shadow-violet-500/25 flex items-center justify-center gap-2 disabled:opacity-50">
                                         <i class="fas fa-music"></i>
-                                        <span id="dlAudioText">ดาวน์โหลด MP3</span>
+                                        <span id="dlAudioText">ดาวน์โหลดเสียง MP3 (128 Kbps)</span>
                                     </button>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Progress Bar -->
+                    <!-- Progress Area -->
                     <div id="progressArea" class="hidden mb-6 animate-fade-in-up">
-                        <div class="bg-gray-50 border border-gray-200 rounded-2xl p-5">
-                            <div class="flex items-center gap-3 mb-4">
-                                <div
-                                    class="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
-                                    <i id="progressIcon" class="fas fa-download text-red-500 spin"></i>
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5">
+                            <div class="flex items-center gap-3 mb-3">
+                                <div class="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                    <i id="progressIcon" class="fas fa-spinner fa-spin text-red-600"></i>
                                 </div>
                                 <div class="flex-1">
-                                    <p id="progressTitle" class="text-sm font-bold text-gray-800">กำลังดาวน์โหลด...</p>
-                                    <p id="progressSub" class="text-xs text-gray-500 mt-0.5">กรุณารอสักครู่ อาจใช้เวลา
-                                        1–3 นาที</p>
+                                    <p id="progressTitle" class="text-sm font-bold text-slate-800">กำลังเตรียมไฟล์...</p>
+                                    <p id="progressSub" class="text-xs text-slate-500 mt-0.5">กรุณาอย่าปิดหน้าต่างนี้</p>
                                 </div>
+                                <span id="progressPct" class="text-sm font-extrabold text-red-600 font-mono">0%</span>
                             </div>
-                            <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
-                                <div id="progressBar"
-                                    class="progress-bar-animated h-3 rounded-full bg-gradient-to-r from-red-400 to-rose-500 transition-all duration-500"
-                                    style="width: 0%"></div>
+                            <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                                <div id="progressBar" class="h-2.5 rounded-full bg-gradient-to-r from-red-500 to-rose-500 transition-all duration-300" style="width: 0%"></div>
                             </div>
-                            <p id="progressPct" class="text-right text-xs text-gray-400 mt-1.5 font-mono">
-                                กำลังเริ่มต้น...</p>
                         </div>
                     </div>
 
                     <!-- How to use -->
-                    <div class="bg-gradient-to-br from-red-50 to-rose-50 border border-red-100 rounded-2xl p-5">
-                        <h3 class="text-sm font-bold text-red-800 mb-3 flex items-center gap-2">
-                            <i class="fas fa-lightbulb text-red-500"></i> วิธีใช้งาน
+                    <div class="bg-gradient-to-br from-slate-50 to-red-50/40 border border-slate-200/80 rounded-2xl p-5">
+                        <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
+                            <i class="fas fa-lightbulb text-amber-500"></i> วิธีใช้งาน
                         </h3>
-                        <ol class="space-y-2 text-sm text-red-700">
-                            <li class="flex items-start gap-2">
-                                <span
-                                    class="w-5 h-5 bg-red-200 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">1</span>
-                                <span>คัดลอก URL วิดีโอจาก YouTube แล้ววางในช่องด้านบน</span>
+                        <ol class="space-y-2 text-sm text-slate-600">
+                            <li class="flex items-start gap-2.5">
+                                <span class="w-5 h-5 bg-red-100 text-red-600 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">1</span>
+                                <span>คัดลอกลิงก์วิดีโอจาก YouTube แล้ววางในช่องด้านบน</span>
                             </li>
-                            <li class="flex items-start gap-2">
-                                <span
-                                    class="w-5 h-5 bg-red-200 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">2</span>
-                                <span>กด <strong>"ค้นหา"</strong> เพื่อดึงข้อมูลวิดีโอ</span>
+                            <li class="flex items-start gap-2.5">
+                                <span class="w-5 h-5 bg-red-100 text-red-600 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">2</span>
+                                <span>กด <strong>"ดึงข้อมูล"</strong> เพื่อแสดงรายละเอียดและตัวเลือกความละเอียด</span>
                             </li>
-                            <li class="flex items-start gap-2">
-                                <span
-                                    class="w-5 h-5 bg-red-200 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">3</span>
-                                <span>เลือก <strong>วิดีโอ MP4</strong> หรือ <strong>เสียง MP3</strong>
-                                    แล้วเลือกความละเอียดที่ต้องการ</span>
-                            </li>
-                            <li class="flex items-start gap-2">
-                                <span
-                                    class="w-5 h-5 bg-red-200 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">4</span>
-                                <span>กดดาวน์โหลด รอสักครู่ ไฟล์จะถูกบันทึกอัตโนมัติ</span>
+                            <li class="flex items-start gap-2.5">
+                                <span class="w-5 h-5 bg-red-100 text-red-600 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">3</span>
+                                <span>เลือกแท็บ <strong>วิดีโอ MP4</strong> หรือ <strong>เสียง MP3 / M4A</strong> แล้วกดดาวน์โหลดได้เลย</span>
                             </li>
                         </ol>
-                        <div class="mt-3 pt-3 border-t border-red-100 flex items-start gap-2 text-xs text-red-600">
-                            <i class="fas fa-shield-alt mt-0.5 flex-shrink-0"></i>
-                            <span>ใช้เพื่อวิดีโอที่คุณมีสิทธิ์ดาวน์โหลดเท่านั้น เคารพลิขสิทธิ์ผู้สร้างเนื้อหา</span>
-                        </div>
                     </div>
-
                 </div>
             </div>
         </div>
@@ -370,21 +219,19 @@
 
     <div id="footer"></div>
 
-    <script src="js/app.js?v=2"></script>
+    <script src="js/app.js?v=3"></script>
     <script>
         App.renderNavbar('navbar');
         App.renderFooter('footer');
 
-        // ── State ────────────────────────────────────────────────
+        let videoInfo = null;
         let currentUrl = '';
-        let selectedQuality = '720p';
-        let selectedBitrate = 128;
-        let currentTab = 'video';
+        let selectedVideoFmt = null;
+        let selectedAudioFormat = 'mp3';
+        let selectedAudioBitrate = 128;
         let isFetching = false;
         let isDownloading = false;
-        let progressInterval = null;
 
-        // ── URL Input ────────────────────────────────────────────
         function onUrlInput(val) {
             document.getElementById('btnClear').classList.toggle('hidden', !val);
         }
@@ -393,285 +240,317 @@
             document.getElementById('ytUrl').value = '';
             document.getElementById('btnClear').classList.add('hidden');
             document.getElementById('infoCard').classList.add('hidden');
+            document.getElementById('progressArea').classList.add('hidden');
             currentUrl = '';
+            videoInfo = null;
         }
 
-        // ── Fetch Video Info ─────────────────────────────────────
+        function setProgress(pct, title, sub, isAudio = false) {
+            const area = document.getElementById('progressArea');
+            area.classList.remove('hidden');
+            const bar = document.getElementById('progressBar');
+            bar.style.width = Math.min(100, Math.max(0, pct)) + '%';
+            bar.className = isAudio
+                ? 'h-2.5 rounded-full bg-gradient-to-r from-violet-500 to-purple-600 transition-all duration-300'
+                : 'h-2.5 rounded-full bg-gradient-to-r from-red-500 to-rose-500 transition-all duration-300';
+            document.getElementById('progressPct').textContent = Math.round(pct) + '%';
+            document.getElementById('progressPct').className = isAudio
+                ? 'text-sm font-extrabold text-violet-600 font-mono'
+                : 'text-sm font-extrabold text-red-600 font-mono';
+            if (title) document.getElementById('progressTitle').textContent = title;
+            if (sub) document.getElementById('progressSub').textContent = sub;
+        }
+
         async function fetchInfo() {
             if (isFetching) return;
             const url = document.getElementById('ytUrl').value.trim();
             if (!url) {
-                Swal.fire({ icon: 'warning', title: 'กรุณาระบุ URL', text: 'วาง URL วิดีโอ YouTube ในช่องด้านบน', confirmButtonColor: '#ef4444' });
+                Swal.fire({ icon: 'warning', title: 'กรุณาระบุ URL', text: 'วางลิงก์วิดีโอ YouTube ในช่องด้านบน', confirmButtonColor: '#dc2626' });
                 return;
             }
 
             isFetching = true;
             document.getElementById('infoCard').classList.add('hidden');
             document.getElementById('progressArea').classList.add('hidden');
-            setFetchLoading(true);
+            document.getElementById('fetchIcon').className = 'fas fa-spinner fa-spin';
+            document.getElementById('fetchText').textContent = 'กำลังค้นหา...';
+            document.getElementById('btnFetch').disabled = true;
 
             try {
-                const res = await fetch('api/ytdl.php?action=info', {
+                const res = await fetch('/api/ytdl?action=info', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ url }),
                 });
                 const data = await res.json();
-
                 if (!data.success) {
-                    Swal.fire({ icon: 'error', title: 'ไม่สามารถดึงข้อมูลได้', text: data.message, confirmButtonColor: '#ef4444' });
+                    Swal.fire({ icon: 'error', title: 'ไม่สามารถดึงข้อมูลได้', text: data.message || 'กรุณาตรวจสอบลิงก์อีกครั้ง', confirmButtonColor: '#dc2626' });
                     return;
                 }
-
                 currentUrl = url;
+                videoInfo = data;
                 renderInfo(data);
-
-            } catch (e) {
-                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', confirmButtonColor: '#ef4444' });
+            } catch (err) {
+                Swal.fire({ icon: 'error', title: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้', text: err.message, confirmButtonColor: '#dc2626' });
             } finally {
                 isFetching = false;
-                setFetchLoading(false);
+                document.getElementById('fetchIcon').className = 'fas fa-search';
+                document.getElementById('fetchText').textContent = 'ดึงข้อมูล';
+                document.getElementById('btnFetch').disabled = false;
             }
         }
 
-        function setFetchLoading(on) {
-            document.getElementById('fetchIcon').className = on ? 'fas fa-spinner spin' : 'fas fa-search';
-            document.getElementById('fetchText').textContent = on ? 'กำลังค้นหา...' : 'ค้นหา';
-            document.getElementById('btnFetch').disabled = on;
-        }
-
-        // ── Render Info ──────────────────────────────────────────
         function renderInfo(data) {
             document.getElementById('videoTitle').textContent = data.title;
             document.getElementById('videoChannel').querySelector('span').textContent = data.channel || '-';
             document.getElementById('videoDuration').querySelector('span').textContent = data.duration || '-';
             document.getElementById('videoViews').querySelector('span').textContent = data.view_count ? data.view_count + ' ครั้ง' : '-';
+            document.getElementById('thumbnail').src = data.thumbnail;
 
-            const thumb = document.getElementById('thumbnail');
-            const shimmer = document.getElementById('thumbShimmer');
-            shimmer.classList.remove('hidden');
-            thumb.classList.add('hidden');
-            if (data.thumbnail) {
-                thumb.src = data.thumbnail;
+            const container = document.getElementById('videoQualityBtns');
+            const fmts = data.video_formats || [];
+            if (fmts.length === 0) {
+                container.innerHTML = '<p class="col-span-full text-sm text-slate-400 text-center py-4">ไม่พบรูปแบบวิดีโอที่รองรับ</p>';
+            } else {
+                selectedVideoFmt = fmts.find(f => f.hasAudio) || fmts[0];
+                container.innerHTML = fmts.map((f, idx) => {
+                    const isSelected = f.itag === selectedVideoFmt.itag;
+                    const sizeStr = f.size ? App.formatBytes(f.size) : '';
+                    const badge = f.hasAudio
+                        ? '<span class="inline-block text-[10px] font-bold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-full mt-1"><i class="fas fa-volume-up mr-0.5"></i>มีเสียง</span>'
+                        : '<span class="inline-block text-[10px] font-medium bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded-full mt-1">วิดีโอ HD</span>';
+                    return `
+                        <button onclick="selectVideoItag(${f.itag})"
+                            data-itag="${f.itag}"
+                            class="quality-btn ${isSelected ? 'active' : ''} border-2 border-slate-200 bg-white rounded-xl p-3 text-center transition-all hover:border-red-300">
+                            <div class="text-base font-extrabold">${f.quality}</div>
+                            <div class="text-[11px] text-slate-400">MP4 ${sizeStr ? '· ' + sizeStr : ''}</div>
+                            ${badge}
+                        </button>`;
+                }).join('');
+                updateVideoBtnText();
             }
-
-            // Render quality buttons
-            renderVideoQualityBtns(data.resolutions || ['720p', '480p', '240p']);
 
             document.getElementById('infoCard').classList.remove('hidden');
-            switchTab('video');
         }
 
-        // ── Quality Buttons ──────────────────────────────────────
-        const qualityMeta = {
-            '1080p': { label: '1080p', sub: 'Full HD', icon: 'fa-star', color: 'text-yellow-500' },
-            '720p': { label: '720p', sub: 'HD', icon: 'fa-thumbs-up', color: 'text-blue-500' },
-            '480p': { label: '480p', sub: 'SD', icon: 'fa-check', color: 'text-green-500' },
-            '360p': { label: '360p', sub: 'Standard', icon: 'fa-video', color: 'text-orange-500' },
-            '240p': { label: '240p', sub: 'Low', icon: 'fa-wifi', color: 'text-gray-400' },
-        };
-
-        function renderVideoQualityBtns(resolutions) {
-            const container = document.getElementById('videoQualityBtns');
-            const allRes = ['1080p', '720p', '480p', '360p', '240p'];
-            container.innerHTML = allRes.map(res => {
-                const avail = resolutions.includes(res);
-                const meta = qualityMeta[res] || { label: res, sub: '', icon: 'fa-film', color: 'text-gray-400' };
-                return `
-                <button onclick="selectQuality('${res}')" data-quality="${res}"
-                    class="quality-btn border-2 border-gray-200 rounded-xl p-3 text-center transition-all ${!avail ? 'opacity-40 cursor-not-allowed' : 'hover:border-red-300'} ${res === selectedQuality && avail ? 'active' : ''}"
-                    ${!avail ? 'disabled' : ''}>
-                    <div class="flex items-center justify-center gap-1 mb-1">
-                        <i class="fas ${meta.icon} text-xs ${meta.color}"></i>
-                        <span class="text-lg font-extrabold text-gray-800">${meta.label}</span>
-                    </div>
-                    <div class="text-[11px] text-gray-500 font-medium">${meta.sub}</div>
-                    ${!avail ? '<div class="text-[10px] text-gray-400 mt-0.5">ไม่รองรับ</div>' : ''}
-                </button>`;
-            }).join('');
-
-            // Auto-select best available
-            if (!resolutions.includes(selectedQuality)) {
-                const best = ['1080p', '720p', '480p', '360p', '240p'].find(r => resolutions.includes(r));
-                if (best) selectQuality(best);
-            }
-        }
-
-        function selectQuality(q) {
-            selectedQuality = q;
-            document.querySelectorAll('[data-quality]').forEach(btn => {
-                btn.classList.toggle('active', btn.dataset.quality === q);
+        function selectVideoItag(itag) {
+            selectedVideoFmt = (videoInfo?.video_formats || []).find(f => f.itag === itag) || null;
+            document.querySelectorAll('#videoQualityBtns .quality-btn').forEach(btn => {
+                btn.classList.toggle('active', Number(btn.dataset.itag) === itag);
             });
+            updateVideoBtnText();
         }
 
-        function selectAudioBitrate(b) {
-            selectedBitrate = b;
-            document.querySelectorAll('[data-bitrate]').forEach(btn => {
-                btn.classList.toggle('active', parseInt(btn.dataset.bitrate) === b);
-            });
+        function updateVideoBtnText() {
+            if (!selectedVideoFmt) return;
+            document.getElementById('dlVideoText').textContent =
+                `ดาวน์โหลดวิดีโอ MP4 (${selectedVideoFmt.quality}${selectedVideoFmt.hasAudio ? ' · พร้อมเสียง' : ''})`;
+            document.getElementById('videoAudioNote').classList.toggle('hidden', !!selectedVideoFmt.hasAudio);
         }
 
-        // ── Tab Switch ───────────────────────────────────────────
         function switchTab(tab) {
-            currentTab = tab;
             document.getElementById('tabVideo').classList.toggle('active', tab === 'video');
             document.getElementById('tabAudio').classList.toggle('active', tab === 'audio');
+            document.getElementById('tabVideo').classList.toggle('text-slate-500', tab !== 'video');
+            document.getElementById('tabAudio').classList.toggle('text-slate-500', tab !== 'audio');
             document.getElementById('panelVideo').classList.toggle('hidden', tab !== 'video');
             document.getElementById('panelAudio').classList.toggle('hidden', tab !== 'audio');
         }
 
-        // ── Download Video ───────────────────────────────────────
-        async function downloadVideo() {
-            if (isDownloading || !currentUrl) return;
-            isDownloading = true;
-
-            showProgress('วิดีโอ', selectedQuality);
-
-            try {
-                const params = new URLSearchParams({ action: 'video', quality: selectedQuality });
-                const res = await fetch('api/ytdl.php?' + params, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ url: currentUrl, quality: selectedQuality }),
-                });
-
-                if (!res.ok || res.headers.get('Content-Type')?.includes('json')) {
-                    const err = await res.json().catch(() => ({ message: 'ดาวน์โหลดไม่สำเร็จ' }));
-                    throw new Error(err.message);
-                }
-
-                const blob = await res.blob();
-                const filename = getFilenameFromResponse(res) || `video_${selectedQuality}.mp4`;
-
-                // Track History
-                await App.FileTracker.trackClientFile('ytdl', blob, filename);
-
-                triggerDownload(blob, filename);
-
-                hideProgress();
-                App.Logs.add('ดาวน์โหลด YouTube Video', 0, blob.size, 'success', selectedQuality);
-                App.Usage.trackUsage('ytdl');
-                Swal.fire({ icon: 'success', title: 'ดาวน์โหลดสำเร็จ!', text: `วิดีโอ ${selectedQuality} ถูกบันทึกแล้ว`, timer: 2500, showConfirmButton: false, position: 'top-end', toast: true });
-
-            } catch (e) {
-                hideProgress();
-                Swal.fire({ icon: 'error', title: 'ดาวน์โหลดไม่สำเร็จ', text: e.message || 'กรุณาลองใหม่อีกครั้ง', confirmButtonColor: '#ef4444' });
-            } finally {
-                isDownloading = false;
-            }
+        function selectAudioMode(fmt, bitrate) {
+            selectedAudioFormat = fmt;
+            selectedAudioBitrate = bitrate;
+            const key = `${fmt}-${bitrate}`;
+            document.querySelectorAll('.quality-btn-audio').forEach(b => {
+                b.classList.toggle('active', b.dataset.mode === key);
+            });
+            document.getElementById('dlAudioText').textContent = fmt === 'mp3'
+                ? `ดาวน์โหลดเสียง MP3 (${bitrate} Kbps)`
+                : 'ดาวน์โหลดเสียง M4A (ต้นฉบับ AAC · ทันที)';
         }
 
-        // ── Download Audio ───────────────────────────────────────
-        async function downloadAudio() {
-            if (isDownloading || !currentUrl) return;
-            isDownloading = true;
-
-            showProgress('เสียง MP3', selectedBitrate + 'Kbps', true);
-
-            try {
-                const params = new URLSearchParams({ action: 'audio', bitrate: selectedBitrate });
-                const res = await fetch('api/ytdl.php?' + params, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ url: currentUrl, bitrate: selectedBitrate }),
-                });
-
-                if (!res.ok || res.headers.get('Content-Type')?.includes('json')) {
-                    const err = await res.json().catch(() => ({ message: 'ดาวน์โหลดไม่สำเร็จ' }));
-                    throw new Error(err.message);
-                }
-
-                const blob = await res.blob();
-                const filename = getFilenameFromResponse(res) || `audio_${selectedBitrate}kbps.mp3`;
-
-                // Track History
-                await App.FileTracker.trackClientFile('ytdl', blob, filename);
-
-                triggerDownload(blob, filename);
-
-                hideProgress();
-                App.Logs.add('ดาวน์โหลด YouTube Audio', 0, blob.size, 'success', selectedBitrate + 'Kbps MP3');
-                App.Usage.trackUsage('ytdl');
-                Swal.fire({ icon: 'success', title: 'ดาวน์โหลดสำเร็จ!', text: `MP3 ${selectedBitrate}Kbps ถูกบันทึกแล้ว`, timer: 2500, showConfirmButton: false, position: 'top-end', toast: true });
-
-            } catch (e) {
-                hideProgress();
-                Swal.fire({ icon: 'error', title: 'ดาวน์โหลดไม่สำเร็จ', text: e.message || 'กรุณาลองใหม่อีกครั้ง', confirmButtonColor: '#ef4444' });
-            } finally {
-                isDownloading = false;
-            }
-        }
-
-        // ── Progress UI ──────────────────────────────────────────
-        function showProgress(type, quality, isAudio = false) {
-            document.getElementById('progressArea').classList.remove('hidden');
-            document.getElementById('progressArea').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            document.getElementById('progressTitle').textContent = `กำลังดาวน์โหลด${type} ${quality}...`;
-            document.getElementById('progressSub').textContent = isAudio
-                ? 'กำลังดาวน์โหลดและแปลงเป็น MP3 กรุณารอสักครู่ (1–3 นาที)'
-                : 'กำลังดาวน์โหลดวิดีโอ กรุณารอสักครู่ (1–3 นาที)';
-
-            const icon = document.getElementById('progressIcon');
-            icon.className = isAudio ? 'fas fa-music text-purple-500 spin' : 'fas fa-download text-red-500 spin';
-
-            const bar = document.getElementById('progressBar');
-            bar.className = `progress-bar-animated h-3 rounded-full transition-all duration-500 ${isAudio ? 'bg-gradient-to-r from-purple-400 to-violet-500' : 'bg-gradient-to-r from-red-400 to-rose-500'}`;
-
-            // Animate progress bar (fake but reassuring)
-            let pct = 0;
-            clearInterval(progressInterval);
-            progressInterval = setInterval(() => {
-                if (pct < 85) {
-                    pct += Math.random() * (pct < 40 ? 4 : pct < 70 ? 2 : 0.5);
-                    pct = Math.min(pct, 85);
-                    bar.style.width = pct.toFixed(1) + '%';
-                    document.getElementById('progressPct').textContent = pct.toFixed(0) + '%';
-                }
-            }, 400);
-        }
-
-        function hideProgress() {
-            clearInterval(progressInterval);
-            const bar = document.getElementById('progressBar');
-            bar.style.width = '100%';
-            document.getElementById('progressPct').textContent = '100%';
-            setTimeout(() => {
-                document.getElementById('progressArea').classList.add('hidden');
-                bar.style.width = '0%';
-            }, 800);
-        }
-
-        // ── Helpers ──────────────────────────────────────────────
-        function getFilenameFromResponse(res) {
-            const cd = res.headers.get('Content-Disposition') || '';
-            const match = cd.match(/filename\*?=(?:UTF-8'')?["']?([^"';\n]+)/i);
-            return match ? decodeURIComponent(match[1].trim()) : null;
-        }
-
-        function triggerDownload(blob, filename) {
+        function triggerBlobDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
+            a.href = url;
             a.download = filename;
             document.body.appendChild(a);
             a.click();
-            setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
         }
 
-        // Enter key support
-        document.getElementById('ytUrl').addEventListener('keydown', e => {
-            if (e.key === 'Enter') fetchInfo();
-        });
+        function cleanFilename(title, ext) {
+            const clean = String(title || 'youtube_media').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim().slice(0, 90);
+            return `${clean || 'youtube_media'}.${ext}`;
+        }
 
-        // Paste auto-fetch
-        document.getElementById('ytUrl').addEventListener('paste', e => {
-            setTimeout(() => {
-                const val = document.getElementById('ytUrl').value.trim();
-                if (/youtube\.com|youtu\.be/i.test(val)) fetchInfo();
-            }, 100);
-        });
+        async function downloadVideo() {
+            if (!currentUrl || !selectedVideoFmt || isDownloading) return;
+            if (!(await App.Usage.use('ytdl'))) return;
 
-        // Init History
-        App.History.init('ytdl');
+            isDownloading = true;
+            document.getElementById('btnDownloadVideo').disabled = true;
+            setProgress(15, `กำลังดาวน์โหลดวิดีโอ MP4 (${selectedVideoFmt.quality})...`, 'กำลังเชื่อมต่อสตรีมจาก YouTube', false);
+
+            try {
+                const params = new URLSearchParams({
+                    action: 'download',
+                    type: 'video',
+                    url: currentUrl,
+                    itag: String(selectedVideoFmt.itag),
+                });
+                const res = await fetch('/api/ytdl?' + params.toString());
+                if (!res.ok) {
+                    const errJson = await res.json().catch(() => ({}));
+                    throw new Error(errJson.message || `HTTP ${res.status}`);
+                }
+
+                const total = Number(res.headers.get('content-length') || selectedVideoFmt.size || 0);
+                const reader = res.body.getReader();
+                const chunks = [];
+                let received = 0;
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    chunks.push(value);
+                    received += value.length;
+                    if (total > 0) {
+                        const pct = Math.min(99, Math.round((received / total) * 100));
+                        setProgress(pct, `กำลังดาวน์โหลดวิดีโอ MP4 (${selectedVideoFmt.quality})...`, `${App.formatBytes(received)} / ${App.formatBytes(total)}`, false);
+                    }
+                }
+
+                const blob = new Blob(chunks, { type: 'video/mp4' });
+                const filename = cleanFilename(videoInfo.title, 'mp4');
+                triggerBlobDownload(blob, filename);
+                setProgress(100, 'ดาวน์โหลดวิดีโอสำเร็จ!', `${filename} (${App.formatBytes(blob.size)})`, false);
+                App.Logs.add('ดาวน์โหลด YouTube MP4', 0, blob.size, 'success', filename);
+
+                Swal.fire({ icon: 'success', title: 'ดาวน์โหลดสำเร็จ!', text: filename, timer: 2500, showConfirmButton: false });
+            } catch (err) {
+                Swal.fire({ icon: 'error', title: 'ดาวน์โหลดไม่สำเร็จ', text: err.message, confirmButtonColor: '#dc2626' });
+            } finally {
+                isDownloading = false;
+                document.getElementById('btnDownloadVideo').disabled = false;
+            }
+        }
+
+        // Convert AudioBuffer to MP3 Blob using lamejs
+        async function encodeAudioBufferToMp3(audioBuffer, kbps, onProgress) {
+            const channels = Math.min(2, audioBuffer.numberOfChannels);
+            const sampleRate = audioBuffer.sampleRate;
+            const mp3encoder = new lamejs.Mp3Encoder(channels, sampleRate, kbps);
+            const left = audioBuffer.getChannelData(0);
+            const right = channels > 1 ? audioBuffer.getChannelData(1) : left;
+
+            const toInt16 = (f32, start, len) => {
+                const out = new Int16Array(len);
+                for (let i = 0; i < len; i++) {
+                    const s = Math.max(-1, Math.min(1, f32[start + i]));
+                    out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+                }
+                return out;
+            };
+
+            const mp3Data = [];
+            const blockSize = 1152 * 20;
+            const totalSamples = left.length;
+
+            for (let i = 0; i < totalSamples; i += blockSize) {
+                const len = Math.min(blockSize, totalSamples - i);
+                const leftChunk = toInt16(left, i, len);
+                const buf = channels === 1
+                    ? mp3encoder.encodeBuffer(leftChunk)
+                    : mp3encoder.encodeBuffer(leftChunk, toInt16(right, i, len));
+                if (buf.length > 0) mp3Data.push(buf);
+                if (onProgress && i % (blockSize * 4) === 0) {
+                    onProgress(i / totalSamples);
+                    await new Promise(r => setTimeout(r, 0));
+                }
+            }
+            const endBuf = mp3encoder.flush();
+            if (endBuf.length > 0) mp3Data.push(endBuf);
+            return new Blob(mp3Data, { type: 'audio/mpeg' });
+        }
+
+        async function downloadAudio() {
+            if (!currentUrl || !videoInfo || isDownloading) return;
+            if (!(await App.Usage.use('ytdl'))) return;
+
+            isDownloading = true;
+            document.getElementById('btnDownloadAudio').disabled = true;
+
+            try {
+                const bestAudio = (videoInfo.audio_formats || [])[0];
+                const params = new URLSearchParams({
+                    action: 'download',
+                    type: 'audio',
+                    url: currentUrl,
+                    ...(bestAudio ? { itag: String(bestAudio.itag) } : {}),
+                });
+
+                setProgress(10, 'กำลังดึงสตรีมเสียงจาก YouTube...', 'กรุณารอสักครู่', true);
+                const res = await fetch('/api/ytdl?' + params.toString());
+                if (!res.ok) {
+                    const errJson = await res.json().catch(() => ({}));
+                    throw new Error(errJson.message || `HTTP ${res.status}`);
+                }
+
+                const total = Number(res.headers.get('content-length') || bestAudio?.size || 0);
+                const reader = res.body.getReader();
+                const chunks = [];
+                let received = 0;
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    chunks.push(value);
+                    received += value.length;
+                    if (total > 0) {
+                        const maxPct = selectedAudioFormat === 'mp3' ? 50 : 98;
+                        const pct = Math.min(maxPct, Math.round((received / total) * maxPct));
+                        setProgress(pct, 'กำลังดาวน์โหลดข้อมูลเสียง...', `${App.formatBytes(received)} / ${App.formatBytes(total)}`, true);
+                    }
+                }
+
+                const m4aBlob = new Blob(chunks, { type: 'audio/mp4' });
+
+                if (selectedAudioFormat === 'm4a') {
+                    const filename = cleanFilename(videoInfo.title, 'm4a');
+                    triggerBlobDownload(m4aBlob, filename);
+                    setProgress(100, 'ดาวน์โหลดเสียง M4A สำเร็จ!', `${filename} (${App.formatBytes(m4aBlob.size)})`, true);
+                    App.Logs.add('ดาวน์โหลด YouTube M4A', 0, m4aBlob.size, 'success', filename);
+                    Swal.fire({ icon: 'success', title: 'ดาวน์โหลดสำเร็จ!', text: filename, timer: 2500, showConfirmButton: false });
+                    return;
+                }
+
+                // Encode to true MP3 in browser!
+                setProgress(55, 'กำลังถอดรหัสเสียง...', 'เตรียมเข้ารหัส MP3', true);
+                const arrayBuffer = await m4aBlob.arrayBuffer();
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+
+                setProgress(60, `กำลังเข้ารหัสไฟล์ MP3 (${selectedAudioBitrate} Kbps)...`, 'ทำงานบนเบราว์เซอร์ของคุณโดยตรง', true);
+                const mp3Blob = await encodeAudioBufferToMp3(audioBuffer, selectedAudioBitrate, (ratio) => {
+                    setProgress(60 + ratio * 38, `กำลังเข้ารหัสไฟล์ MP3 (${selectedAudioBitrate} Kbps)...`, `${Math.round(ratio * 100)}%`, true);
+                });
+                await audioCtx.close().catch(() => {});
+
+                const filename = cleanFilename(videoInfo.title, 'mp3');
+                triggerBlobDownload(mp3Blob, filename);
+                setProgress(100, 'สร้างและดาวน์โหลดไฟล์ MP3 สำเร็จ!', `${filename} (${App.formatBytes(mp3Blob.size)})`, true);
+                App.Logs.add(`ดาวน์โหลด YouTube MP3 (${selectedAudioBitrate}k)`, 0, mp3Blob.size, 'success', filename);
+                Swal.fire({ icon: 'success', title: 'ดาวน์โหลด MP3 สำเร็จ!', text: filename, timer: 2500, showConfirmButton: false });
+            } catch (err) {
+                Swal.fire({ icon: 'error', title: 'ดาวน์โหลดเสียงไม่สำเร็จ', text: err.message, confirmButtonColor: '#7c3aed' });
+            } finally {
+                isDownloading = false;
+                document.getElementById('btnDownloadAudio').disabled = false;
+            }
+        }
     </script>
 </body>
 

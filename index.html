@@ -171,6 +171,29 @@
 
         <div id="tools" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-20 pb-16">
 
+            <!-- Modern Search & Quick Filter Bar -->
+            <div class="bg-white/95 backdrop-blur-xl rounded-2xl shadow-lg shadow-slate-200/60 border border-slate-200/80 p-4 mb-8">
+                <div class="flex flex-col md:flex-row items-stretch md:items-center gap-3">
+                    <div class="relative flex-1">
+                        <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="toolSearchInput" oninput="filterTools()"
+                            placeholder="ค้นหาเครื่องมือ เช่น YouTube, PDF, ย่อลิงก์, Word, Excel, QR Code..."
+                            class="w-full pl-11 pr-10 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none text-sm transition">
+                        <button id="clearSearchBtn" onclick="document.getElementById('toolSearchInput').value=''; filterTools();"
+                            class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                            <i class="fas fa-times-circle"></i>
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5" id="catPills">
+                        <button onclick="filterCategory('all')" data-cat="all" class="cat-pill active px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white transition">ทั้งหมด</button>
+                        <button onclick="filterCategory('cat-pdf')" data-cat="cat-pdf" class="cat-pill px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">PDF</button>
+                        <button onclick="filterCategory('cat-qrcode')" data-cat="cat-qrcode" class="cat-pill px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">QR / Barcode</button>
+                        <button onclick="filterCategory('cat-media')" data-cat="cat-media" class="cat-pill px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">YouTube / สื่อ</button>
+                        <button onclick="filterCategory('cat-office')" data-cat="cat-office" class="cat-pill px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">เอกสาร Office</button>
+                    </div>
+                </div>
+            </div>
+
             <!-- Quota Alert for Guests -->
             <div id="guestAlert"
                 class="hidden bg-gradient-to-r from-amber-50 to-yellow-50 border border-amber-200 p-4 mb-10 rounded-xl shadow-sm flex items-start gap-3">
@@ -1147,6 +1170,40 @@
                     // Fallback to open in new tab
                     window.open(img.src, '_blank');
                 });
+        };
+        // Modern Instant Tool Search & Category Filter
+        let activeCat = 'all';
+        window.filterCategory = function (cat) {
+            activeCat = cat;
+            document.querySelectorAll('.cat-pill').forEach(btn => {
+                const isAct = btn.dataset.cat === cat;
+                btn.className = isAct
+                    ? 'cat-pill active px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white transition'
+                    : 'cat-pill px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+            });
+            window.filterTools();
+        };
+
+        window.filterTools = function () {
+            const q = (document.getElementById('toolSearchInput')?.value || '').trim().toLowerCase();
+            document.getElementById('clearSearchBtn')?.classList.toggle('hidden', !q);
+            document.querySelectorAll('.category-section').forEach(sec => {
+                const secCat = sec.dataset.category || '';
+                const secText = sec.textContent.toLowerCase();
+                let catMatch = activeCat === 'all' || secCat === activeCat;
+                if (activeCat === 'cat-qrcode' && (secCat === 'cat-qrcode' || secCat === 'cat-barcode')) catMatch = true;
+                if (activeCat === 'cat-media' && (secText.includes('youtube') || secText.includes('วิดีโอ') || secText.includes('เสียง'))) catMatch = true;
+                if (activeCat === 'cat-office' && (secText.includes('word') || secText.includes('excel') || secText.includes('powerpoint'))) catMatch = true;
+
+                let visibleCards = 0;
+                sec.querySelectorAll('.tool-card').forEach(card => {
+                    const cardText = card.textContent.toLowerCase();
+                    const show = catMatch && (!q || cardText.includes(q));
+                    card.classList.toggle('hidden', !show);
+                    if (show) visibleCards++;
+                });
+                sec.classList.toggle('hidden', visibleCards === 0);
+            });
         };
     </script>
 </body>

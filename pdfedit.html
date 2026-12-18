@@ -250,7 +250,7 @@
 
         async function loadFonts() {
             try {
-                const res = await fetch('api/list_fonts.php');
+                const res = await fetch('/api/list_fonts');
                 const data = await res.json();
                 if (data.success && data.fonts.length > 0) {
                     const select = document.getElementById('fontSelect');
@@ -370,7 +370,7 @@
                         editor_data: annotations
                     };
 
-                    const res = await fetch('api/pdfedit/save_revision.php', {
+                    const res = await fetch('/api/pdfedit?action=save_revision', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(payload)
@@ -416,7 +416,7 @@
             }
 
             try {
-                const res = await fetch(`api/pdfedit/list_revisions.php?doc_id=${currentDocId}`);
+                const res = await fetch(`/api/pdfedit?action=list_revisions&doc_id=${currentDocId}`);
                 const json = await res.json();
 
                 if (json.success) {
@@ -455,7 +455,7 @@
             Swal.close();
             showLoading(true, 'กำลังโหลดเวอร์ชัน...');
             try {
-                const res = await fetch(`api/pdfedit/load_revision.php?rev_id=${revId}`);
+                const res = await fetch(`/api/pdfedit?action=load_revision&rev_id=${revId}`);
                 const json = await res.json();
                 if (json.success) {
                     currentRevId = revId;

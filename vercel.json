@@ -1,9 +1,16 @@
 {
   "version": 2,
-  "buildCommand": null,
-  "outputDirectory": ".",
+  "regions": ["sin1"],
   "cleanUrls": true,
   "trailingSlash": false,
+  "functions": {
+    "api/ytdl.js": {
+      "maxDuration": 60
+    },
+    "api/*.js": {
+      "maxDuration": 30
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",
@@ -17,7 +24,7 @@
     {
       "source": "/js/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }
+        { "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" }
       ]
     },
     {
@@ -34,7 +41,14 @@
     }
   ],
   "rewrites": [
-    { "source": "/go/:code", "destination": "/go.html" }
+    { "source": "/go/:code", "destination": "/api/go?code=:code" },
+    { "source": "/api/auth.php", "destination": "/api/auth" },
+    { "source": "/api/users.php", "destination": "/api/users" },
+    { "source": "/api/report.php", "destination": "/api/report" },
+    { "source": "/api/stats.php", "destination": "/api/stats" },
+    { "source": "/api/cleanup.php", "destination": "/api/cleanup" },
+    { "source": "/api/list_fonts.php", "destination": "/api/list_fonts" },
+    { "source": "/api/ytdl.php", "destination": "/api/ytdl" }
   ],
   "redirects": [
     { "source": "/index.html", "destination": "/", "permanent": true },

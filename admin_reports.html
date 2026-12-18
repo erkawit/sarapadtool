@@ -80,7 +80,7 @@
 
         async function loadReports() {
             try {
-                const res = await fetch(`api/report.php?action=get_reports&user_id=${user.id}`);
+                const res = await fetch(`/api/report?action=get_reports&user_id=${user.id}`, { credentials: 'include' });
                 const data = await res.json();
 
                 const tbody = document.getElementById('table-body');
@@ -150,13 +150,17 @@
 
         async function updateStatus(id, newStatus) {
             try {
-                const formData = new FormData();
-                formData.append('action', 'update_status');
-                formData.append('user_id', user.id);
-                formData.append('report_id', id);
-                formData.append('status', newStatus);
-
-                const res = await fetch('api/report.php', { method: 'POST', body: formData });
+                const res = await fetch('/api/report', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'update_status',
+                        user_id: user.id,
+                        report_id: id,
+                        status: newStatus
+                    })
+                });
                 const data = await res.json();
 
                 if (data.success) {

@@ -1,3 +1,10 @@
+# ─── Node / Vercel / Env ───────────────────────────────────
+node_modules/
+.env
+.env.local
+.env.*.local
+.vercel/
+
 # ─── OS / Editor ───────────────────────────────────────────
 .DS_Store
 Thumbs.db
